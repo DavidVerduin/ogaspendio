@@ -1,27 +1,26 @@
-# Ogaspendio
+# Project Setup Instructions
 
-This project was generated with [Angular CLI](https://github.com/angular/angular-cli) version 18.2.3.
+## Back-end
+The back-end uses json-server with a `db.json` database.
+```bash
+cd back-end
+npm install
+npm start
+```
 
-## Development server
+## Front-end
+The front-end is built with Angular.
+```bash
+cd front-end
+npm install
+npm start
+```
 
-Run `ng serve` for a dev server. Navigate to `http://localhost:4200/`. The application will automatically reload if you change any of the source files.
+## Notes
+Each user has their own spends, but categories are common for every one
 
-## Code scaffolding
+Login is needed to access the app
 
-Run `ng generate component component-name` to generate a new component. You can also use `ng generate directive|pipe|service|class|guard|interface|enum|module`.
+Both servers need to be running simultaneously for the application to work properly.
 
-## Build
-
-Run `ng build` to build the project. The build artifacts will be stored in the `dist/` directory.
-
-## Running unit tests
-
-Run `ng test` to execute the unit tests via [Karma](https://karma-runner.github.io).
-
-## Running end-to-end tests
-
-Run `ng e2e` to execute the end-to-end tests via a platform of your choice. To use this command, you need to first add a package that implements end-to-end testing capabilities.
-
-## Further help
-
-To get more help on the Angular CLI use `ng help` or go check out the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+If having troubles, node version 20.15.0 works

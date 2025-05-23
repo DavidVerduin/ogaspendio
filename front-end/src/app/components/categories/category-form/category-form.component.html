@@ -1,0 +1,57 @@
+<form class="form" [formGroup]="form" (submit)="submit()">
+  <h2 class="form-title">
+    <span>Crear gasto</span>
+  </h2>
+  <fieldset class="form-control">
+    <label for="categoryName">Nombre</label>
+    <input type="text" name="categoryName" id="categoryName" formControlName="categoryName" class="form-control-input" />
+    @if (form.controls['categoryName'].touched && form.controls['categoryName'].invalid) {
+      @if(form.controls['categoryName'].errors?.['required']) {
+        <p class="error">El nombre es requerido</p>
+      }
+    }
+  </fieldset>
+  <fieldset class="form-control">
+    <label for="iconId">Icono</label>
+    <input type="text" name="iconFilter" id="iconFilter" formControlName="iconFilter" class="form-control-input" placeholder="Filtrar iconos" />
+    <div class="icon-container">
+      @for (icon of filteredIcons(); track $index) {
+        @defer (on viewport) {
+          <div class="icon-item">
+            <input type="radio" [id]="icon.name" name="iconId" [value]="icon.name" formControlName="iconId" />
+            <label [for]="icon.name">
+              <span class="material-symbols-outlined">{{icon.name}}</span>
+            </label>
+          </div>
+        } @placeholder {
+          <div class="icon-item">
+          </div>
+        }
+      }
+    </div>
+    @if (form.controls['iconId'].touched && form.controls['iconId'].invalid) {
+      @if(form.controls['iconId'].errors?.['required']) {
+        <p class="error">El icono es obligatorio</p>
+      }
+    }
+  </fieldset>
+  <fieldset class="form-control">
+    <label for="color">Color</label>
+    <input type="color" name="color" id="color" formControlName="color" class="form-control-input" />
+    @if (form.controls['color'].touched && form.controls['color'].invalid) {
+      @if(form.controls['color'].errors?.['required']) {
+        <p class="error">El color es obligatorio</p>
+      }
+    }
+  </fieldset>
+  <div class="button-container">
+    <button type="submit" class="button">
+      @if(categoryId()) {
+        <span>Actualizar categoría</span>
+      } @else {
+        <span>Crear categoría</span>
+      }
+    </button>
+    <button type="button" class="button button_secondary" (click)="cancel()">Cancelar</button>
+  </div>
+</form>

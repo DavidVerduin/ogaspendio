@@ -1,0 +1,19 @@
+<div class="container">
+  <div class="header">
+    <h2>
+      <span>{{ title() }}</span>
+    </h2>
+    <button class="button-icon" (click)="openedChange.emit(!opened())">
+      <span class="material-symbols-outlined">
+        @if (opened()) {
+          expand_more
+        } @else {
+          chevron_right
+        }
+      </span>
+    </button>
+  </div>
+  <div class="content" [class.visible]="opened()">
+    <ng-content></ng-content>
+  </div>
+</div>

@@ -1,0 +1,8 @@
+<div class="spend-card">
+  <a [routerLink]="['/spends', spend().id]" class="link">{{spend().name}}</a>
+  <span>{{spend().amount}}€</span>
+  <span>{{spend().dateTime | date: 'dd/MM/yyyy'}}</span>
+  <button (click)="deleteSpend(spend().id)" class="button-icon" title="Eliminar gasto">
+    <span class="material-symbols-outlined">delete</span>
+  </button>
+</div>

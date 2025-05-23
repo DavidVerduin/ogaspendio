@@ -1,0 +1,31 @@
+<div class="container">
+  <div class="header">
+    <h2>
+      <span>Estadísticas</span>
+    </h2>
+    <nav class="header-nav">
+      <a routerLink="/spends/create" title="Añade un gasto">
+        <span class="material-symbols-outlined">add</span>
+      </a>
+      <a routerLink="/dashboard" title="Dashboard">
+        <span class="material-symbols-outlined">donut_small</span>
+      </a>
+    </nav>
+  </div>
+  <app-accordion title="Filtros" [(opened)]="accordionsOpened.filters">
+    <app-spend-filter-form (onFormChange)="onChangeFilters($event)"></app-spend-filter-form>
+  </app-accordion>
+  <app-accordion title="Ordenación" [(opened)]="accordionsOpened.sort">
+    <app-spend-sort-form (onFormChange)="onChangeSort($event)"></app-spend-sort-form>
+  </app-accordion>
+  <app-accordion title="Estadísticas" [(opened)]="accordionsOpened.statistics">
+    <app-spend-statistics [spends]="filteredSpends()"></app-spend-statistics>
+  </app-accordion>
+  <app-accordion title="Gastos" [(opened)]="accordionsOpened.spends">
+    <div class="spends-container">
+      @for (spend of filteredSpends(); track $index) {
+        <app-spend-card [spend]="spend"></app-spend-card>
+      }
+    </div>
+  </app-accordion>
+</div>

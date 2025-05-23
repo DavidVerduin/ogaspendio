@@ -1,0 +1,57 @@
+<form class="form" [formGroup]="form" (submit)="submit()">
+  <h2 class="form-title">
+    <span>Crear gasto</span>
+  </h2>
+  <fieldset class="form-control">
+    <label for="spendName">Nombre</label>
+    <input type="text" name="spendName" id="spendName" formControlName="spendName" class="form-control-input" />
+    @if (form.controls['spendName'].touched && form.controls['spendName'].invalid) {
+      @if(form.controls['spendName'].errors?.['required']) {
+        <p class="error">El nombre es requerido</p>
+      }
+    }
+  </fieldset>
+  <fieldset class="form-control">
+    <label for="dateTime">Fecha</label>
+    <input type="date" name="dateTime" id="dateTime" formControlName="dateTime" class="form-control-input" />
+    @if (form.controls['dateTime'].touched && form.controls['dateTime'].invalid) {
+      @if(form.controls['dateTime'].errors?.['required']) {
+        <p class="error">La fecha es requerida</p>
+      }
+    }
+  </fieldset>
+  <fieldset class="form-control">
+    <label for="category">Categoría</label>
+    <ng-select [items]="categories()"
+              bindLabel="name"
+              bindValue="id"
+              labelForId="category"
+              formControlName="category"
+              class="form-control-input">
+    </ng-select>
+    @if (form.controls['category'].touched && form.controls['category'].invalid) {
+      @if(form.controls['category'].errors?.['required']) {
+        <p class="error">La categoría es obligatoria</p>
+      }
+    }
+  </fieldset>
+  <fieldset class="form-control">
+    <label for="amount">Cantidad</label>
+    <input type="number" name="amount" id="amount" formControlName="amount" class="form-control-input" />
+    @if (form.controls['amount'].touched && form.controls['amount'].invalid) {
+      @if(form.controls['amount'].errors?.['required']) {
+        <p class="error">La cantidad es obligatoria</p>
+      }
+    }
+  </fieldset>
+  <div class="button-container">
+    <button type="submit" class="button">
+      @if(spendId()) {
+        <span>Actualizar gasto</span>
+      } @else {
+        <span>Crear gasto</span>
+      }
+    </button>
+    <button type="button" class="button button_secondary" (click)="cancel()">Cancelar</button>
+  </div>
+</form>

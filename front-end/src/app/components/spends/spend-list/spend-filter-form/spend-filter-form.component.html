@@ -1,0 +1,34 @@
+<div class="filter-container">
+  <form class="form" [formGroup]="form">
+    <fieldset class="form-control">
+      <label for="spendName">Nombre</label>
+      <input type="text" name="spendName" id="spendName" 
+        formControlName="spendName" class="form-control-input" />
+    </fieldset>
+    <fieldset class="form-control">
+      <label for="day">Día</label>
+      <input type="number" name="day" id="day" min="1" max="31"
+        formControlName="day" class="form-control-input" />
+    </fieldset>
+    <fieldset class="form-control">
+      <label for="month">Mes</label>
+      <input type="number" name="month" id="month" min="1" max="12"
+        formControlName="month" class="form-control-input" />
+    </fieldset>
+    <fieldset class="form-control">
+      <label for="year">Año</label>
+      <input type="number" name="year" id="year" min="1900" max="2100"
+        formControlName="year" class="form-control-input" />
+    </fieldset>
+    <fieldset class="form-control">
+      <label for="categoryId">Categoría</label>
+      <ng-select [items]="categories()"
+                bindLabel="name"
+                bindValue="id"
+                labelForId="categoryId"
+                formControlName="categoryId"
+                class="form-control-input">
+      </ng-select>
+    </fieldset>
+  </form>
+</div>

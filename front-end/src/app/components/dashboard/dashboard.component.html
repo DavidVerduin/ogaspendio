@@ -1,0 +1,61 @@
+<div class="container">
+  <div class="header">
+    <h2>
+      <span>{{chartTitle()}}</span>
+    </h2>
+    <nav class="header-nav">
+      <button type="button" class="button-icon" (click)="logout()">
+        Logout
+      </button>
+      <a routerLink="/spends/create" title="Añade un gasto">
+        <span class="material-symbols-outlined">add</span>
+      </a>
+      <a routerLink="/spends/list" title="Estadísticas">
+        <span class="material-symbols-outlined">monitoring</span>
+      </a>
+    </nav>
+  </div>
+  <div class="chart-container">
+    @if (chartData().length) {
+      <canvasjs-chart [options]="{
+        data: [{
+          type: 'doughnut',
+          indexLabel: '{name} - {y}€',
+          click: onClickChart.bind(this),
+          dataPoints: chartData()
+        }]
+      }"></canvasjs-chart>
+    } @else {
+      <p>Añade un gasto</p>
+    }
+  </div>
+  <div class="categories-list-container">
+    <div class="header">
+      <h2>
+        <span>Por categorías</span>
+      </h2>
+      <a routerLink="/categories/create" title="Añade un gasto">
+        <span class="material-symbols-outlined">add</span>
+      </a>
+    </div>
+    <ul class="list">
+      @for (category of filteredCategories(); track $index) {
+        <li class="category-card">
+          <h3 [style.color]="category.color">
+            <a class="link" [routerLink]="['/categories', category.id]" [style.color]="category.color">
+              {{category.name}} - 
+            </a> 
+            <span class="material-symbols-outlined">{{category.icon}}</span>
+          </h3>
+          <ul class="list">
+            @for (spend of category.spends; track $index) {
+              <li class="spend-card">
+                <app-spend-card [spend]="spend" (onDeleteSpend)="deleteSpend($event)"></app-spend-card>
+              </li>
+            }
+          </ul>
+        </li>
+      }
+    </ul>
+  </div>
+</div>
