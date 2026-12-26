@@ -6,7 +6,7 @@ import { Topbar } from '../ui/topbar';
 
 @Component({
   selector: 'page-admin', imports: [Topbar], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/" heading="Administración"/>@if (data(); as d) {<main class="page">
+  template: `<ui-topbar back="/ajustes" heading="Administración"/>@if (data(); as d) {<main class="page">
     <section class="panel"><h2>Registro</h2><label class="check"><input type="checkbox" [checked]="d.registrationOpen" (change)="reg($any($event.target).checked)">Cualquiera puede crear una cuenta</label></section>
     <section class="panel"><h2>Usuarios ({{ d.users.length }})</h2>
       @for (u of d.users; track u.id) { <div class="u">

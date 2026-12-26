@@ -1,6 +1,7 @@
 /** Con qué empieza una cuenta nueva. Los identificadores son fijos y lo crea el servidor: dos dispositivos no lo duplican. */
 import { stampOf } from './hlc.js';
 import { createOp } from './ops.js';
+import { PREFS_ID } from './schema.js';
 
 export const SERVER_DEVICE = 'servidor0';
 export const DEFAULT_ACCOUNT = 'cuenta-efectivo';
@@ -18,6 +19,7 @@ export function seedOps(ms, newId) {
   const op = (entity, id, fields) => createOp(entity, id, fields, { id: newId(), group, stamp: stampOf(ms, n++, SERVER_DEVICE) });
   const cats = (/** @type {string[][]} */ l, /** @type {string} */ kind) => l.map(([id, name, icon, color], order) => op('category', `cat-${id}`, { name, kind, icon, color, order, archived: false }));
   return [
+    op('prefs', PREFS_ID, { theme: 'auto' }),
     op('account', DEFAULT_ACCOUNT, { name: 'Efectivo', icon: 'wallet', color: '#2e9e6b', initial: 0, order: 0, archived: false }),
     op('account', 'cuenta-tarjeta', { name: 'Tarjeta', icon: 'credit-card', color: '#4a7fd6', initial: 0, order: 1, archived: false }),
     ...cats(EXPENSE, 'expense'), ...cats(INCOME, 'income'),

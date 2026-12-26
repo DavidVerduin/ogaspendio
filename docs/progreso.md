@@ -6,7 +6,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T01 | Base: usuarios, administración, Docker, CI y wiki | Fusionada |
 | T02 | Motor de operaciones | Fusionada |
 | T03 | Datos en el dispositivo, cola y deshacer | Fusionada |
-| T04 | Sincronización y fusión entre dispositivos | En revisión |
+| T04 | Sincronización y fusión entre dispositivos | Fusionada |
+| T05 | Estilo visual, temas y datos en la interfaz | En revisión |
 
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.

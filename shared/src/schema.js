@@ -38,4 +38,7 @@ export const SCHEMA = {
     fields: { name: text(1, 40), icon, color, initial: int(-MAX_AMOUNT, MAX_AMOUNT), order: int(0, 1e6), archived: bool },
     required: ['name', 'icon', 'color'], refs: {},
   },
+  // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos.
+  prefs: { fields: { theme: text(1, 20) }, required: [], refs: {} },
 };
+export const PREFS_ID = 'preferencias';

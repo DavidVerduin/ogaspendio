@@ -13,14 +13,17 @@ export class Session {
 
   /** Sin red se sigue con el último usuario que entró en este dispositivo: sus datos ya están aquí. */
   load() {
-    return (this.loaded ??= get('/auth/session').then((s) => { this.keep(s.user); this.registrationOpen.set(s.registrationOpen); })
-      .catch((e) => { this.loaded = undefined; if (!(e instanceof ApiError) || e.status !== 0) throw e; try { this.user.set(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { this.user.set(null); } }));
+    return (this.loaded ??= get('/auth/session').then((s) => { this.registrationOpen.set(s.registrationOpen);
+        // Si la sesión caducó pero este dispositivo tiene datos, se sigue apuntando: el aviso de sincronización pide volver a entrar.
+        if (s.user) this.keep(s.user); else this.recall(); })
+      .catch((e) => { this.loaded = undefined; if (!(e instanceof ApiError) || e.status !== 0) throw e; this.recall(); }));
   }
+  private recall() { try { this.user.set(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { this.user.set(null); } }
   private keep(u: User | null) { this.user.set(u); if (u) localStorage.setItem(KEY, JSON.stringify(u)); else localStorage.removeItem(KEY); }
   async login(username: string, password: string) { this.keep((await post('/auth/login', { username, password })).user); }
   async register(b: { username: string; displayName: string; password: string }) { this.keep((await post('/auth/register', b)).user); }
   async update(b: object) { this.keep((await patch('/auth/me', b)).user); }
-  async logout() { await post('/auth/logout'); this.keep(null); location.href = '/entrar'; }
+  async logout() { await post('/auth/logout'); this.keep(null); }
 }
 
 export const authGuard: CanActivateFn = async (_r, state) => {

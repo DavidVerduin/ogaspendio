@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Data } from '../core/data';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
@@ -7,7 +8,7 @@ import { Topbar } from '../ui/topbar';
 
 @Component({
   selector: 'page-account', imports: [FormsModule, Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/" heading="Mi cuenta"/><main class="page">
+  template: `<ui-topbar back="/ajustes" heading="Mi cuenta"/><main class="page">
     <form class="panel" (ngSubmit)="save()"><h2>Perfil</h2><p class="muted">Usuario: {{ s.user()?.username }}</p>
       <label class="field"><span>Tu nombre</span><input name="d" [(ngModel)]="name" maxlength="40" required></label><button class="btn primary">Guardar nombre</button></form>
     <form class="panel" (ngSubmit)="change()"><h2>Contraseña</h2>
@@ -17,12 +18,17 @@ import { Topbar } from '../ui/topbar';
     <button class="btn danger" (click)="out()"><ui-icon name="out"/>Cerrar sesión</button></main>`,
 })
 export class AccountPage {
-  readonly s = inject(Session); private readonly toast = inject(Toast);
+  readonly s = inject(Session); private readonly data = inject(Data); private readonly toast = inject(Toast);
   name = this.s.user()?.displayName ?? ''; current = ''; next = '';
   save() { return this.toast.try(() => this.s.update({ displayName: this.name }), 'Nombre guardado'); }
   async change() {
     const ok = await this.toast.try(async () => { await this.s.update({ password: this.next, currentPassword: this.current }); return true; }, 'Contraseña cambiada');
     if (ok) this.current = this.next = '';
   }
-  out() { return this.toast.try(() => this.s.logout()); }
+  /** Salir borra los datos de este dispositivo. Si queda algo sin enviar, se perdería: hay que confirmarlo. */
+  async out() {
+    const n = this.data.pending();
+    if (n && !confirm(`Hay ${n} ${n === 1 ? 'cambio' : 'cambios'} sin sincronizar que se perderán si cierras sesión ahora. ¿Cerrar de todas formas?`)) return;
+    await this.toast.try(async () => { await this.s.logout(); await this.data.wipe(); location.href = '/entrar'; });
+  }
 }
