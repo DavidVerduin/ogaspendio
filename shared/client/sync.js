@@ -1,7 +1,8 @@
 /** Envía lo pendiente, recibe lo de los demás dispositivos y rehace lo que se ve: lo confirmado más lo que falta por enviar. */
-import { createClock } from '../src/hlc.js';
+import { createClock, msOf } from '../src/hlc.js';
 import { worthTelling } from '../src/history.js';
 import { applyOp, restamp } from '../src/ops.js';
+import { isRepeat } from '../src/repeat.js';
 import { req } from './db.js';
 import { entry } from './engine.js';
 
@@ -103,11 +104,15 @@ export function createSync({ engine, send, label = '', lock = (fn) => fn() }) {
   async function fixClock(server) {
     const ids = await db.tx(ALL, 'readwrite', async (s) => {
       const offset = server - now(), clock = createClock({ device: engine.device, now: () => now() + offset, last: await meta(s, 'seen') });
-      const queue = /** @type {Queued[]} */ (await req(s.queue.getAll())), flat = restamp(queue.flatMap((q) => q.ops), clock.next);
+      const all = /** @type {Queued[]} */ (await req(s.queue.getAll()));
+      // Recurrentes de días que aún no han llegado: se quitan, y se apuntarán cuando toque de verdad. Su marca es fija, así que reenviarlos no acabaría nunca.
+      const early = new Set(all.flatMap((q) => q.ops).filter((op) => isRepeat(op) && msOf(op.stamp) > server).map((op) => op.entityId));
+      for (const op of all.flatMap((q) => q.ops)) if (early.has(op.entityId)) s.ops.delete(op.id);
+      const queue = all.map((q) => ({ ...q, ops: q.ops.filter((op) => !early.has(op.entityId)) })), flat = restamp(queue.flatMap((q) => q.ops), clock.next);
       let i = 0;
-      for (const q of queue) { const ops = flat.slice(i, (i += q.ops.length)); s.queue.put({ ...q, ops }); for (const op of ops) s.ops.put(entry(op, 'pending')); }
+      for (const q of queue) { const ops = flat.slice(i, (i += q.ops.length)); if (ops.length) s.queue.put({ ...q, ops }); else s.queue.delete(/** @type {number} */ (q.n)); for (const op of ops) s.ops.put(entry(op, 'pending')); }
       await setMeta(s, 'offset', offset); await setMeta(s, 'last', clock.next());
-      const touched = new Set(flat.map((op) => op.entityId));
+      const touched = new Set([...early, ...flat.map((op) => op.entityId)]);
       await rebuild(s, touched);
       return [...touched];
     });

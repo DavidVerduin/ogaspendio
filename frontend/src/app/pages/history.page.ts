@@ -1,3 +1,4 @@
+import { RULE_DEVICE } from '@shared/src/hlc.js';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { dayName, today } from '@shared/src/dates.js';
 import { lostAndKept, mergeItems, toChanges, undoneGroups, type Clashed, type Item } from '@shared/src/history.js';
@@ -49,7 +50,7 @@ export class HistoryPage {
   }
   next() { this.limit += PAGE; const s = this.server(); void this.read(); return this.load(s.length ? Math.min(...s.map((x) => x.seq!)) : undefined); }
   time(ms: number) { return TIME.format(ms); }
-  who(device: string) { return device === this.data.device ? 'este dispositivo' : this.names()[device] || 'otro dispositivo'; }
+  who(device: string) { return device === RULE_DEVICE ? 'recurrente' : device === this.data.device ? 'este dispositivo' : this.names()[device] || 'otro dispositivo'; }
   value(c: Clashed, k: 'lost' | 'kept') { return this.undo.value(c.field, lostAndKept(c)[k]); }
   clash(c: Clashed) { return c.field === '$deleted' ? 'Se borró en un dispositivo y se cambió en otro. Se ha conservado.' : `${fieldName(c.field)} se cambió a la vez en dos dispositivos: quedó ${this.value(c, 'kept')} y se descartó ${this.value(c, 'lost')}.`; }
   canRecover(c: Clashed) { const now = this.data.get(c.entityId); return Boolean(now) && (c.field === '$deleted' || (now[c.field] ?? null) !== lostAndKept(c).lost); }

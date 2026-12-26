@@ -7,6 +7,7 @@ import { createSync, SyncError } from '../../shared/client/sync.js';
 import { applyOp, createOp, editOp } from '../../shared/src/ops.js';
 import { stampOf } from '../../shared/src/hlc.js';
 import { PREFS_ID } from '../../shared/src/schema.js';
+import { repeatFields, repeatId, repeatStamp } from '../../shared/src/repeat.js';
 import { DEFAULT_ACCOUNT } from '../../shared/src/seed.js';
 import { rebuild } from '../src/sync.js';
 import { start } from './helpers.js';
@@ -116,4 +117,21 @@ test('deshacer desde otro dispositivo un grupo entero que aquí no está', async
   const s = await start(t), c = await s.user('oga'), other = await s.user('ana'), a = await device(c); await a.sync(); await a.engine.run(Array.from({ length: 9 }, (_, i) => ({ do: 'create', entity: 'movement', fields: { ...M, amount: i + 1 } }))); await a.sync(); const b = await device(c); await b.sync();
   const { items } = (await c.get('/api/history')).body; assert.equal(items.length, 1); assert.equal(items[0].count, 9); assert.equal(items[0].ops.length, 5); assert.equal(await b.engine.countOf(items[0].group), 0); const { ops } = (await c.get(`/api/history/${items[0].group}`)).body; assert.equal(ops.length, 9); assert.equal((await other.get(`/api/history/${items[0].group}`)).status, 404);
   assert.equal((await b.engine.undoGroup(items[0].group, { ops })).done, true); await b.sync(); await a.sync(); assert.equal(a.engine.all('movement').length, 0); const h = (await c.get('/api/history')).body.items; assert.equal(h[0].undoes, items[0].group); await b.engine.undo(); await b.sync(); await a.sync(); assert.equal(a.engine.all('movement').length, 9); server(s, c.user.id);
+});
+test('recurrentes: dos dispositivos sin red no lo duplican, y ninguno pisa ni resucita', async (t) => {
+  const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c), T = '2026-12-26'; await a.sync(); await b.sync();
+  await a.engine.run([{ do: 'create', entity: 'rule', id: 'regla-1', fields: { type: 'expense', amount: 50000, category: 'cat-casa', account: DEFAULT_ACCOUNT, start: '2026-10-05', unit: 'mes', every: 1 } }]); await a.sync(); await b.sync();
+  await a.engine.repeat(T); await a.edit('rec-regla-1-2026-11-05', { amount: 51000 }); await a.engine.run([{ do: 'delete', id: 'rec-regla-1-2026-12-05' }]); await b.edit('regla-1', { amount: 60000 }); await b.engine.repeat(T); assert.equal(b.engine.all('movement').length, 3);
+  await a.sync(); await b.sync(); await a.sync(); assert.deepEqual(all(a.engine), all(b.engine)); assert.deepEqual(a.engine.all('movement').map((m) => [m.date, m.amount]).sort(), [['2026-10-05', 60000], ['2026-11-05', 51000]]); assert.equal(a.engine.rejected + b.engine.rejected, 0); server(s, 1);
+  const n = await device(c); await n.sync(); assert.equal(await n.engine.repeat(T), null, 'un dispositivo nuevo sabe lo que se borró'); assert.deepEqual(all(n.engine), all(a.engine));
+});
+test('recurrentes: el servidor solo admite la marca fija en lo que crea una regla', async (t) => {
+  const s = await start(t), c = await s.user('oga'); await c.post('/api/sync', { device: 'aaaaaa', cursor: null, groups: [] }); const rule = createOp('rule', 'regla-1', { type: 'expense', amount: 5, account: DEFAULT_ACCOUNT, start: '2026-12-01', unit: 'mes', every: 1 }, { id: 'op-r1', group: 'gr-r1', stamp: stampOf(Date.now(), 0, 'aaaaaa') });
+  const send = async (op) => (await c.post('/api/sync', { device: 'aaaaaa', cursor: 0, groups: [{ group: op.group, ops: [op] }] })).body.acks[0].error, r = { id: 'regla-1', type: 'expense', amount: 5, account: DEFAULT_ACCOUNT }, make = (id, stamp) => createOp('movement', id, repeatFields(r, '2026-12-01'), { id: `op-${id}`, group: 'gr-m1', stamp }), good = make(repeatId('regla-1', '2026-12-01'), repeatStamp('2026-12-01'));
+  assert.match(await send(good), /No existe lo que indica «rule»/); assert.equal(await send(rule), undefined); assert.match(await send(make('otro-1', repeatStamp('2026-12-01'))), /no corresponde/); assert.match(await send(make(good.entityId, stampOf(9, 0, 'regla00'))), /no corresponde/); assert.equal(await send(good), undefined); assert.equal((await c.post('/api/sync', { device: 'regla00', cursor: 0, groups: [] })).status, 400);
+});
+test('recurrentes: con el reloj adelantado no se queda en bucle ni deja apuntado lo que aún no toca', async (t) => {
+  const s = await start(t), c = await s.user('oga'), DAY = 864e5, a = await device(c, { now: () => Date.now() + 30 * DAY }), first = new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10); a.net.mode = 'down';
+  await a.engine.run([{ do: 'create', entity: 'rule', id: 'regla-1', fields: { type: 'expense', amount: 500, account: DEFAULT_ACCOUNT, start: first, unit: 'semana', every: 1 } }]); await a.engine.repeat(); assert.equal(a.engine.all('movement').length, 6); const later = a.engine.all('movement').map((m) => m.id).sort().at(-1); await a.edit(later, { amount: 1 });
+  a.net.mode = 'ok'; await a.sync(); assert.ok(a.net.sent < 6); assert.equal(a.engine.pending, 0); assert.equal(a.engine.rejected, 0); assert.equal(a.engine.all('movement').length, 2, 'quedan los de las dos fechas que ya han pasado'); assert.equal(await a.engine.repeat(), null, 'desde ahora usa el día bueno'); const b = await device(c); await b.sync(); assert.deepEqual(all(b.engine), all(a.engine)); assert.ok(server(s, c.user.id).length);
 });

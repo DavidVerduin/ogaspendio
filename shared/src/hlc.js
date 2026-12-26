@@ -7,6 +7,9 @@ export const DEVICE = /^[0-9a-z]{6,32}$/;
 /** Cuánto puede adelantarse una marca al servidor antes de rechazarla. */
 export const MAX_AHEAD_MS = 5 * 60_000;
 
+/** Autor de los movimientos que crea una regla: es el mismo en todos los dispositivos. Ninguno real puede llamarse así. */
+export const RULE_DEVICE = 'regla00';
+
 /** @param {number} ms @param {number} n @param {string} device */
 export const stampOf = (ms, n, device) => `${ms.toString(36).padStart(MS, '0')}-${n.toString(36).padStart(N, '0')}-${device}`;
 /** @param {unknown} s @returns {{ ms: number, n: number, device: string } | null} */

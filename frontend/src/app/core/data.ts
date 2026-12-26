@@ -7,7 +7,8 @@ import { PREFS_ID } from '@shared/src/schema.js';
 import { Look } from './look';
 import { Session } from './session';
 
-export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; }
+export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; }
+export interface Rule { id: string; type: Movement['type']; amount: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
 export interface Category { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
 export interface Account { id: string; name: string; icon: string; color: string; initial?: number; order?: number; archived?: boolean; }
 export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'error';
@@ -36,7 +37,7 @@ export class Data {
   private readonly net = signal<{ busy: boolean; error: any }>({ busy: false, error: null });
   private readonly list = <T>(entity: string) => computed(() => { this.tick(); return (this.engine?.all(entity) ?? []) as T[]; });
 
-  readonly movements = this.list<Movement>('movement');
+  readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule');
   private readonly cats = this.list<Category>('category'); private readonly accs = this.list<Account>('account');
   readonly categories = computed(() => byOrder(this.cats())); readonly accounts = computed(() => byOrder(this.accs()));
   readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean }; });
@@ -57,7 +58,7 @@ export class Data {
       const name = `ogaspendio-${this.session.user()!.id}`, channel = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
       const engine = (this.engine = await openEngine({ name, channel }));
       const sync = createSync({ engine, label: label(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
-      this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => this.net.set(s) });
+      this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => { this.net.set(s); if (!s.busy) this.repeat(); } });
       engine.subscribe(() => { this.tick.update((n) => n + 1); this.paint(); });
       this.tick.update((n) => n + 1); this.paint();
       addEventListener('online', this.poke); addEventListener('offline', this.poke); addEventListener('focus', this.poke); addEventListener('pageshow', this.poke);
@@ -68,6 +69,8 @@ export class Data {
   }
   private readonly poke = () => { this.scheduler?.now(); };
   sync() { this.poke(); }
+  /** Apunta los recurrentes que tocan. Se hace tras cada intento de sincronizar: así, con red, ya se sabe si otro dispositivo los pausó. */
+  private repeat() { this.engine?.repeat().then((r) => { if (r) this.poke(); }).catch((e) => console.warn('Recurrentes:', e)); }
   get<T = any>(id: string) { return this.engine?.get(id) as T | null; }
   private async write<T>(fn: () => Promise<T>) { this.saving.update((n) => n + 1); try { return await fn(); } finally { this.saving.update((n) => n - 1); this.paint(); this.poke(); } }
   /** Aplica el tema guardado, salvo que se esté guardando otro: lo que llega de fuera no debe pisar lo que se acaba de elegir. */
