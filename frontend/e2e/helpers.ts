@@ -31,3 +31,5 @@ export async function device(browser: Browser, info: TestInfo, username?: string
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/.test(m.text())) errors.push(m.text()); });
   return { ctx, page, errors, api: ctx.request };
 }
+/** Indicador de sincronización con todo enviado. */
+export const synced = (page: Page) => page.getByText('Al día', { exact: true }).filter({ visible: true }).first();

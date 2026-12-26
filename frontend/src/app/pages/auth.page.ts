@@ -21,11 +21,12 @@ import { Session } from '../core/session';
 })
 export class AuthPage {
   readonly s = inject(Session); private readonly router = inject(Router);
-  readonly volver = input<string>();
+  readonly volver = input<string>(); /** La sesión caducó: hay usuario recordado, pero debe volver a entrar. */ readonly otra = input<string>();
   readonly signup = signal(false); readonly error = signal(''); readonly busy = signal(false);
   username = ''; displayName = ''; password = '';
-  constructor() { this.s.load().then(() => { if (this.s.user()) this.go(); }).catch(() => {}); }
-  private go() { const v = this.volver(); this.router.navigateByUrl(v && /^\/(?!\/)/.test(v) ? v : '/'); }
+  constructor() { this.s.load().then(() => { if (!this.s.user()) return; if (this.otra()) this.username = this.s.user()!.username; else this.go(); }).catch(() => {}); }
+  /** Tras volver a entrar se recarga: puede ser otro usuario, con otros datos. */
+  private go() { const v = this.volver(), url = v && /^\/(?!\/)/.test(v) ? v : '/'; if (this.otra()) location.href = url; else this.router.navigateByUrl(url); }
   async send() {
     this.busy.set(true); this.error.set('');
     try {

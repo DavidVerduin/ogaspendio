@@ -1,12 +1,16 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { Data } from './core/data';
 import { adminGuard, authGuard } from './core/session';
 
+const T = (s: string) => `${s} · Ogaspendio`;
 export const routes: Routes = [
-  { path: 'entrar', title: 'Entrar · Ogaspendio', loadComponent: () => import('./pages/auth.page').then((m) => m.AuthPage) },
-  { path: '', canActivate: [authGuard], children: [
+  { path: 'entrar', title: T('Entrar'), loadComponent: () => import('./pages/auth.page').then((m) => m.AuthPage) },
+  { path: '', canActivate: [authGuard], resolve: { _: () => inject(Data).open() }, loadComponent: () => import('./ui/shell').then((m) => m.Shell), children: [
     { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
-    { path: 'cuenta', title: 'Mi cuenta · Ogaspendio', loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
-    { path: 'admin', title: 'Administración · Ogaspendio', canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
+    { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
+    { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
+    { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
   ] },
   { path: '**', redirectTo: '' },
 ];

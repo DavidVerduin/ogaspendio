@@ -1,0 +1,25 @@
+import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Data } from '../core/data';
+import { Icon } from './icon';
+import { SyncBadge } from './sync-badge';
+
+/** Marco de la aplicación: barra inferior en el móvil y lateral en pantallas anchas. */
+@Component({
+  selector: 'ui-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SyncBadge], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<div class="body"><router-outlet/></div>
+    <nav aria-label="Principal"><a class="brand" routerLink="/"><img src="favicon.svg" alt="" width="36" height="36"><b class="num">Ogaspendio</b></a>
+      @for (l of links; track l.url) { <a class="tab" [routerLink]="l.url" routerLinkActive="on" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l.url === '/' }"><ui-icon [name]="l.icon"/><span>{{ l.name }}</span></a> }
+      <div class="foot"><sync-badge/></div></nav>`,
+  styles: `:host{display:block;min-height:100dvh} .body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+    nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))} .brand,.foot{display:none}
+    .tab{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;min-height:56px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:.78rem;font-weight:600} .tab.on{color:var(--accent);background:var(--raised)}
+    @media(min-width:960px){:host{display:grid;grid-template-columns:232px 1fr}.body{grid-column:2;padding:0}
+      nav{inset:0 auto 0 0;width:232px;flex-direction:column;gap:6px;border:0;border-right:1px solid var(--line);padding:20px 14px}
+      .brand{display:flex;align-items:center;gap:.7rem;color:var(--text);text-decoration:none;font-size:1.25rem;padding:0 .5rem 1rem} .foot{display:block;margin-top:auto}
+      .tab{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:.8rem;min-height:48px;padding:0 .9rem;font-size:1rem}}`,
+})
+export class Shell {
+  readonly data = inject(Data);
+  readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
+}

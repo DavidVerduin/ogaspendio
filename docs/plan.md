@@ -194,7 +194,7 @@ Una rama, una issue y un PR por tarea. Por decisión del propietario, los PR de 
 ### Hito 2 · Uso diario
 | Tarea | Qué | Terminada cuando |
 |---|---|---|
-| T05 | Maqueta visual y temas | Eliges el estilo y todas las paletas cumplen AA |
+| T05 | Estilo visual y temas | Todas las paletas cumplen AA. El propietario delegó la elección del estilo: se puede cambiar después |
 | T06 | Apuntar gastos e ingresos | Tres pasos, también en modo avión |
 | T16 | Registro de intentos: pasos, tiempos, cola propia y opción de desactivarla | Un recorrido grabado por Playwright produce exactamente los pasos y tiempos esperados. Un importe o una nota se rechazan |
 | T07 | Inicio: dónut, saldo y periodos (día, semana, mes, año) | Los totales cuadran al céntimo con la lista |

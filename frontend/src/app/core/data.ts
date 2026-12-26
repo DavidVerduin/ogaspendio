@@ -1,0 +1,74 @@
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { openEngine, type Change, type Engine } from '@shared/client/engine.js';
+import { createScheduler } from '@shared/client/scheduler.js';
+import { createSync, SyncError } from '@shared/client/sync.js';
+import { PREFS_ID } from '@shared/src/schema.js';
+import { Look } from './look';
+import { Session } from './session';
+
+export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; }
+export interface Category { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
+export interface Account { id: string; name: string; icon: string; color: string; initial?: number; order?: number; archived?: boolean; }
+export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'error';
+
+const byOrder = <T extends { order?: number; name: string }>(l: T[]) => [...l].sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6) || a.name.localeCompare(b.name, 'es'));
+/** Nombre legible del dispositivo, para el histórico. */
+const label = () => {
+  const u = navigator.userAgent;
+  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Dispositivo';
+  const web = /Edg\//.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : '';
+  return web ? `${os} · ${web}` : os;
+};
+const send = async (body: unknown) => {
+  let r: Response;
+  try { r = await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
+  catch { throw new SyncError(0, 'Sin conexión'); }
+  return { status: r.status, body: await r.json().catch(() => null) };
+};
+
+/** Puerta de la interfaz a los datos: señales para leer y `run` para cambiar. */
+@Injectable({ providedIn: 'root' })
+export class Data {
+  private readonly session = inject(Session); private readonly look = inject(Look);
+  private engine?: Engine; private opening?: Promise<void>; private scheduler?: ReturnType<typeof createScheduler>;
+  private readonly tick = signal(0);
+  private readonly net = signal<{ busy: boolean; error: any }>({ busy: false, error: null });
+  private readonly list = <T>(entity: string) => computed(() => { this.tick(); return (this.engine?.all(entity) ?? []) as T[]; });
+
+  readonly movements = this.list<Movement>('movement');
+  private readonly cats = this.list<Category>('category'); private readonly accs = this.list<Account>('account');
+  readonly categories = computed(() => byOrder(this.cats())); readonly accounts = computed(() => byOrder(this.accs()));
+  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string }; });
+  /** Falso hasta la primera sincronización de un dispositivo nuevo. */
+  readonly ready = computed(() => this.accounts().length > 0);
+  readonly pending = computed(() => { this.tick(); return this.engine?.pending ?? 0; });
+  readonly rejected = computed(() => { this.tick(); return this.engine?.rejected ?? 0; });
+  readonly canUndo = computed(() => { this.tick(); return this.engine?.canUndo ?? false; });
+  readonly canRedo = computed(() => { this.tick(); return this.engine?.canRedo ?? false; });
+  readonly state = computed<SyncState>(() => { const { busy, error } = this.net(); return error ? (error.status === 0 ? 'offline' : error.status === 401 ? 'login' : 'error') : busy ? 'busy' : 'ok'; });
+
+  /** Abre los datos del usuario actual. Cada usuario tiene su propia base en el dispositivo. */
+  open() {
+    return (this.opening ??= (async () => {
+      const name = `ogaspendio-${this.session.user()!.id}`, channel = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
+      const engine = (this.engine = await openEngine({ name, channel }));
+      const sync = createSync({ engine, label: label(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
+      this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => this.net.set(s) });
+      engine.subscribe(() => { this.tick.update((n) => n + 1); const t = this.prefs().theme; if (t) this.look.set(t); });
+      this.tick.update((n) => n + 1); const t = this.prefs().theme; if (t) this.look.set(t);
+      addEventListener('online', this.poke); addEventListener('offline', this.poke); addEventListener('focus', this.poke); addEventListener('pageshow', this.poke);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.poke(); });
+      navigator.storage?.persist?.().catch(() => {});
+      this.poke();
+    })());
+  }
+  private readonly poke = () => { this.scheduler?.now(); };
+  sync() { this.poke(); }
+  get<T = any>(id: string) { return this.engine?.get(id) as T | null; }
+  async run(changes: Change[]) { const r = await this.engine!.run(changes); this.poke(); return r; }
+  async undo(force = false) { const r = await this.engine!.undo({ force }); this.poke(); return r; }
+  async redo(force = false) { const r = await this.engine!.redo({ force }); this.poke(); return r; }
+  setTheme(theme: string) { this.look.set(theme); return this.run([this.get(PREFS_ID) ? { do: 'edit', id: PREFS_ID, changes: { theme } } : { do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme } }]); }
+  /** Al cerrar sesión: borra los datos de este dispositivo. */
+  async wipe() { this.scheduler?.stop(); await this.engine?.destroy(); localStorage.removeItem('ogaspendio.tema'); }
+}
