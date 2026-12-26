@@ -59,3 +59,6 @@ Una regla (`rule`) dice qué se repite y cuándo. Tras cada intento de sincroniz
 - **Sin pisar nada.** Su marca de tiempo es fija y antigua: crearlo tarde no cambia lo corregido ni recupera lo borrado. Si dos dispositivos lo crean con valores distintos, el desempate es igual en todos.
 - **Cambios de calendario y pausas.** `from` indica desde cuándo se apunta: al cambiar las fechas o reanudar no se rellena el pasado.
 - **Reloj adelantado.** Lo apuntado antes de tiempo se retira cuando el servidor corrige la hora.
+
+## Presupuestos
+Un límite mensual por categoría (`budget`), con identificador fijo para que dos dispositivos no lo dupliquen. Lo gastado se calcula de los movimientos (`shared/src/budget.js`). Se avisa desde el 80 % del límite, al apuntar y en el inicio.

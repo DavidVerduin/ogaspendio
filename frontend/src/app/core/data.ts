@@ -9,6 +9,7 @@ import { Session } from './session';
 
 export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; }
 export interface Rule { id: string; type: Movement['type']; amount: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
+export interface Budget { id: string; category: string; amount: number; }
 export interface Category { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
 export interface Account { id: string; name: string; icon: string; color: string; initial?: number; order?: number; archived?: boolean; }
 export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'error';
@@ -37,7 +38,7 @@ export class Data {
   private readonly net = signal<{ busy: boolean; error: any }>({ busy: false, error: null });
   private readonly list = <T>(entity: string) => computed(() => { this.tick(); return (this.engine?.all(entity) ?? []) as T[]; });
 
-  readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule');
+  readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule'); readonly budgets = this.list<Budget>('budget');
   private readonly cats = this.list<Category>('category'); private readonly accs = this.list<Account>('account');
   readonly categories = computed(() => byOrder(this.cats())); readonly accounts = computed(() => byOrder(this.accs()));
   readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean }; });

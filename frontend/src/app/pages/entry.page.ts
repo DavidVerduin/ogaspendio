@@ -1,6 +1,7 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { progress } from '@shared/src/budget.js';
 import { evaluate, hasOperation, press, toExpr } from '@shared/src/calc.js';
 import { format, today } from '@shared/src/dates.js';
 import { euros } from '@shared/src/format.js';
@@ -83,8 +84,13 @@ export class EntryPage implements OnInit, OnDestroy {
     this.busy = false;
     if (!ok) return;
     localStorage.setItem(ACCOUNT, this.account()); this.usage.end('saved', ok.id, ok.group);
-    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} ${move ? 'guardada' : 'guardado'}${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}`);
+    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} ${move ? 'guardada' : 'guardado'}${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}${this.warn()}`);
     this.leave();
+  }
+  /** Si el gasto deja el presupuesto de su mes cerca del límite o pasado, se dice en el mismo aviso. */
+  private warn() {
+    const b = this.type() === 'expense' ? progress(this.data.movements(), this.data.budgets().filter((x) => x.category === this.category()), this.date())[0] : null; if (!b || b.state === 'ok') return '';
+    return `. ${this.data.get(b.category)?.name}: ${b.state === 'over' ? `te pasas ${euros(-b.left)}` : `quedan ${euros(b.left)}`} este mes`.replace(' este mes', this.date().slice(0, 7) === today().slice(0, 7) ? ' este mes' : ' ese mes');
   }
   async remove() { if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: this.id()! }]); return true; })) { this.usage.end('deleted', this.id()); this.undo.done('Borrado'); this.leave(); } }
   close() { this.leave(); }
