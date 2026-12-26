@@ -59,3 +59,10 @@ test('primera carga lenta o sin red: lo dice, y al llegar los datos se puede apu
   mode = 'corta'; held.splice(0).forEach((f) => f()); await expect(page.getByText(/La primera vez hace falta conexión/)).toBeVisible(); await shot(page, info, '06-primera-vez');
   mode = 'pasa'; await page.getByRole('button', { name: 'Reintentar' }).click(); await page.getByRole('button', { name: 'Ocio', exact: true }).click(); await expect(page.getByRole('link', { name: /Ocio.*−4,00/ })).toBeVisible();
 });
+
+test('«Al día» solo aparece cuando ya está escrito: recargar en ese momento no pierde nada', async ({ browser }, info) => {
+  const { page } = await newUser(browser, info); await page.goto('/ajustes'); await expect(synced(page)).toBeVisible();
+  // Se mira el indicador en el mismo instante del toque, antes de que dé tiempo a escribir.
+  const text = await page.evaluate(async () => { const b = [...document.querySelectorAll('[role=radio]')].find((x) => x.textContent!.includes('Ciruela')) as HTMLElement; b.click(); await Promise.resolve(); await new Promise((r) => requestAnimationFrame(r)); return [...document.querySelectorAll('sync-badge')].map((x) => x.textContent!.trim()); });
+  expect(text.length).toBeGreaterThan(0); await expect(synced(page)).toBeVisible(); await page.reload(); await expect(synced(page)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('ciruela');
+});

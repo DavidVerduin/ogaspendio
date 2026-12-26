@@ -41,6 +41,8 @@ export class Data {
   readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accounts().length > 0);
+  /** Cambios que se están escribiendo en el dispositivo: hasta que terminan, cerrar la aplicación los perdería. */
+  readonly saving = signal(0);
   readonly pending = computed(() => { this.tick(); return this.engine?.pending ?? 0; });
   readonly rejected = computed(() => { this.tick(); return this.engine?.rejected ?? 0; });
   readonly canUndo = computed(() => { this.tick(); return this.engine?.canUndo ?? false; });
@@ -54,8 +56,8 @@ export class Data {
       const engine = (this.engine = await openEngine({ name, channel }));
       const sync = createSync({ engine, label: label(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
       this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => this.net.set(s) });
-      engine.subscribe(() => { this.tick.update((n) => n + 1); const t = this.prefs().theme; if (t) this.look.set(t); });
-      this.tick.update((n) => n + 1); const t = this.prefs().theme; if (t) this.look.set(t);
+      engine.subscribe(() => { this.tick.update((n) => n + 1); this.paint(); });
+      this.tick.update((n) => n + 1); this.paint();
       addEventListener('online', this.poke); addEventListener('offline', this.poke); addEventListener('focus', this.poke); addEventListener('pageshow', this.poke);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.poke(); });
       navigator.storage?.persist?.().catch(() => {});
@@ -65,10 +67,13 @@ export class Data {
   private readonly poke = () => { this.scheduler?.now(); };
   sync() { this.poke(); }
   get<T = any>(id: string) { return this.engine?.get(id) as T | null; }
-  async run(changes: Change[]) { const r = await this.engine!.run(changes); this.poke(); return r; }
-  async undo(force = false) { const r = await this.engine!.undo({ force }); this.poke(); return r; }
-  async redo(force = false) { const r = await this.engine!.redo({ force }); this.poke(); return r; }
-  setTheme(theme: string) { this.look.set(theme); return this.run([this.get(PREFS_ID) ? { do: 'edit', id: PREFS_ID, changes: { theme } } : { do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme } }]); }
+  private async write<T>(fn: () => Promise<T>) { this.saving.update((n) => n + 1); try { return await fn(); } finally { this.saving.update((n) => n - 1); this.paint(); this.poke(); } }
+  /** Aplica el tema guardado, salvo que se esté guardando otro: lo que llega de fuera no debe pisar lo que se acaba de elegir. */
+  private paint() { const t = this.prefs().theme; if (t && !this.saving()) this.look.set(t); }
+  run(changes: Change[]) { return this.write(() => this.engine!.run(changes)); }
+  undo(force = false) { return this.write(() => this.engine!.undo({ force })); }
+  redo(force = false) { return this.write(() => this.engine!.redo({ force })); }
+  setTheme(theme: string) { this.look.set(theme); return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { theme } }]); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */
   async wipe() { this.scheduler?.stop(); await this.engine?.destroy(); localStorage.removeItem('ogaspendio.tema'); }
 }

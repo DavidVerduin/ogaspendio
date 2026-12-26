@@ -37,6 +37,11 @@ test('lo elegido antes de la primera sincronización no lo pisan los datos de pa
   const s = await start(t), c = await s.user('oga'), a = await device(c, { now: () => Date.now() - 5000 }), b = await device(c); await a.engine.run([{ do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme: 'ciruela' } }]); await a.sync(); await b.sync();
   for (const d of [a, b]) assert.equal(d.get(PREFS_ID).theme, 'ciruela'); server(s, c.user.id);
 });
+test('preferencias cambiadas justo cuando llega la primera sincronización: no fallan ni se pierden', async (t) => {
+  const s = await start(t), c = await s.user('oga'), a = await device(c), set = (theme) => a.engine.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { theme } }]);
+  await Promise.all([a.sync(), ...Array.from({ length: 30 }, async (_, i) => { await new Promise((r) => setTimeout(r, i)); await set(`tema-${i}`); })]); await a.sync(); assert.equal(a.get(PREFS_ID).theme, 'tema-29'); assert.equal(a.engine.rejected, 0);
+  await a.engine.run([{ do: 'delete', id: PREFS_ID }]); await set('ciruela'); assert.equal(a.get(PREFS_ID).theme, 'ciruela'); await a.engine.undo(); assert.equal(a.get(PREFS_ID), null); await a.sync(); server(s, c.user.id);
+});
 test('lo apuntado sin red llega al otro dispositivo', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); a.net.mode = 'down'; const id = await a.add({ note: 'pan' }); await a.edit(id, { amount: 90 }); await assert.rejects(a.sync(), { status: 0 }); assert.equal(a.engine.pending, 2); assert.equal(a.get(id).amount, 90);
   a.net.mode = 'ok'; await a.sync(); assert.equal(a.engine.pending, 0); await b.sync(); assert.equal(b.get(id).amount, 90); assert.equal(b.get(id).note, 'pan');
