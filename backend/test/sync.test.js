@@ -54,7 +54,7 @@ test('respuesta perdida o envío repetido: nada se duplica', async (t) => {
 test('conflicto: gana el último, el otro queda anotado en los dos dispositivos', async (t) => {
   const s = await start(t), c = await s.user('oga'); let now = Date.now(); const a = await device(c, { now: () => now }), b = await device(c, { now: () => now }); const id = await a.add(); await a.sync(); await b.sync();
   now += 1000; await a.edit(id, { amount: 1, note: 'a' }); now += 1000; await b.edit(id, { amount: 2, date: '2026-12-01' }); await b.sync(); await a.sync(); await b.sync();
-  for (const d of [a, b]) { const { amount, note, date } = d.get(id); assert.deepEqual([amount, note, date], [2, 'a', '2026-12-01']); const h = (await d.engine.history()).filter((x) => x.conflicts.length); assert.equal(h.length, 1); assert.deepEqual(h[0].conflicts, [{ field: 'amount', winner: 'current', op: 1, current: 2 }]); }
+  for (const d of [a, b]) { const { amount, note, date } = d.get(id); assert.deepEqual([amount, note, date], [2, 'a', '2026-12-01']); const h = (await d.engine.history()).filter((x) => x.conflicts.length); assert.equal(h.length, 1); assert.deepEqual(h[0].conflicts, [{ field: 'amount', winner: 'current', op: 1, current: 2 }]); assert.equal(d.engine.notices, 1); await d.engine.seeNotices(); assert.equal(d.engine.notices, 0); }
   server(s, c.user.id);
 });
 test('el servidor rechaza un grupo: se quita entero, lo que dependía de él también, y el resto sigue', async (t) => {
@@ -86,7 +86,7 @@ test('peticiones mal formadas', async (t) => {
 test('mucho de golpe: por páginas y con un grupo grande', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); await b.sync(); await a.engine.run(Array.from({ length: 2500 }, (_, i) => ({ do: 'create', entity: 'movement', fields: { ...M, amount: i + 1 } }))); for (let i = 0; i < 3; i++) await a.add();
   a.net.sent = 0; await a.sync(); assert.equal(a.net.sent, 2, 'el grupo grande va solo'); b.net.sent = 0; await b.sync(); assert.equal(b.net.sent, 2, 'recibe en dos páginas'); assert.equal(b.engine.all('movement').length, 2503); assert.deepEqual(all(a.engine), all(b.engine));
-  const h = (await c.get('/api/history')).body; assert.equal(h.ops.length, 200); assert.equal(h.more, true); assert.equal((await c.get(`/api/history?before=${h.ops.at(-1).seq}`)).body.ops[0].seq, h.ops.at(-1).seq - 1); assert.deepEqual(Object.values(h.devices), ['Móvil', 'Móvil']);
+  for (let i = 0; i < 45; i++) await a.add(); await a.sync(); const h = (await c.get('/api/history')).body; assert.equal(h.items.length, 40); assert.equal(h.more, true); const p2 = (await c.get(`/api/history?before=${h.items.at(-1).seq}`)).body; assert.equal(p2.items[0].seq, h.items.at(-1).seq - 1); assert.deepEqual(Object.values(h.devices), ['Móvil', 'Móvil']);
 });
 test('errores del servidor y sesión caducada no pierden nada', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), id = await a.add(), k = c.cookie; c.cookie = ''; await assert.rejects(a.sync(), { status: 401, message: /Inicia sesión/ }); assert.equal(a.engine.pending, 1); c.cookie = k; const [p, q] = [a.sync(), a.sync()]; assert.equal(p, q, 'no se solapan'); await p; assert.equal(a.engine.pending, 0); assert.ok(a.get(id));
@@ -110,4 +110,10 @@ test('propiedad: tres dispositivos, red mala y acciones al azar acaban iguales y
     const want = server(s, c.user.id); for (const d of devs) { assert.equal(d.engine.pending, 0); assert.deepEqual(all(d.engine), all(devs[0].engine)); }
     for (const k of created) if (!removed.has(k)) assert.ok(devs[0].get(k), 'un gasto que nadie borró sigue ahí'); assert.ok(want.length >= 17); for (const d of devs) d.engine.close();
   }), { includeErrorInReport: true, numRuns: Number(process.env.FC_RUNS ?? 60), ...(process.env.FC_SEED ? { seed: Number(process.env.FC_SEED) } : {}) });
+});
+
+test('deshacer desde otro dispositivo un grupo entero que aquí no está', async (t) => {
+  const s = await start(t), c = await s.user('oga'), other = await s.user('ana'), a = await device(c); await a.sync(); await a.engine.run(Array.from({ length: 9 }, (_, i) => ({ do: 'create', entity: 'movement', fields: { ...M, amount: i + 1 } }))); await a.sync(); const b = await device(c); await b.sync();
+  const { items } = (await c.get('/api/history')).body; assert.equal(items.length, 1); assert.equal(items[0].count, 9); assert.equal(items[0].ops.length, 5); assert.equal(await b.engine.countOf(items[0].group), 0); const { ops } = (await c.get(`/api/history/${items[0].group}`)).body; assert.equal(ops.length, 9); assert.equal((await other.get(`/api/history/${items[0].group}`)).status, 404);
+  assert.equal((await b.engine.undoGroup(items[0].group, { ops })).done, true); await b.sync(); await a.sync(); assert.equal(a.engine.all('movement').length, 0); const h = (await c.get('/api/history')).body.items; assert.equal(h[0].undoes, items[0].group); await b.engine.undo(); await b.sync(); await a.sync(); assert.equal(a.engine.all('movement').length, 9); server(s, c.user.id);
 });

@@ -1,11 +1,12 @@
 import { Router } from 'express';
 import { DEVICE, deviceOf, MAX_AHEAD_MS, msOf } from '../../shared/src/hlc.js';
+import { summarize } from '../../shared/src/history.js';
 import { applyOp, conflictsOf, MAX_GROUP, validateOp } from '../../shared/src/ops.js';
 import { SCHEMA } from '../../shared/src/schema.js';
 import { seedOps, SERVER_DEVICE } from '../../shared/src/seed.js';
 import { need, newId, num, text } from './lib/util.js';
 
-const PAGE = 2000;
+const PAGE = 2000, HISTORY = 40;
 class Reject extends Error {}
 
 /** Recibe lo pendiente de un dispositivo, lo fusiona y le devuelve lo que han hecho los demás. */
@@ -77,14 +78,17 @@ export function createSync({ db, now = Date.now }) {
     });
   });
 
+  const G = "json_extract(body, '$.group')", ofGroup = (user, group) => db.all(`SELECT seq, body, conflicts FROM ops WHERE user_id=? AND ${G}=? AND device<>? ORDER BY seq`, user, group, SERVER_DEVICE).map((x) => ({ seq: x.seq, op: JSON.parse(x.body), conflicts: JSON.parse(x.conflicts ?? '[]') }));
   r.get('/history', (req, res) => {
-    const before = num(req.query.before === undefined ? undefined : Number(req.query.before), 'before', { min: 0, def: Number.MAX_SAFE_INTEGER, integer: true });
-    const rows = db.all('SELECT seq, body, conflicts, created_at FROM ops WHERE user_id=? AND device<>? AND seq<? ORDER BY seq DESC LIMIT 200', req.user.id, SERVER_DEVICE, before);
-    res.json({
-      ops: rows.map((x) => ({ seq: x.seq, at: x.created_at, op: JSON.parse(x.body), conflicts: JSON.parse(x.conflicts ?? '[]') })), more: rows.length === 200,
-      devices: Object.fromEntries(db.all('SELECT device, label FROM devices WHERE user_id=?', req.user.id).map((d) => [d.device, d.label])),
+    const user = req.user.id, before = num(req.query.before === undefined ? undefined : Number(req.query.before), 'before', { min: 0, def: Number.MAX_SAFE_INTEGER, integer: true });
+    const rows = db.all(`SELECT ${G} g, MAX(seq) s FROM ops WHERE user_id=? AND device<>? GROUP BY g HAVING s<? ORDER BY s DESC LIMIT ?`, user, SERVER_DEVICE, before, HISTORY + 1);
+    const items = rows.slice(0, HISTORY).map(({ g, s }) => {
+      const list = ofGroup(user, g), target = list[0].op.undoes && db.get(`SELECT ${G} g FROM ops WHERE user_id=? AND id=?`, user, list[0].op.undoes);
+      return { ...summarize(list, target?.g ?? null), seq: s };
     });
+    res.json({ items, more: rows.length > HISTORY, devices: Object.fromEntries(db.all('SELECT device, label FROM devices WHERE user_id=?', user).map((d) => [d.device, d.label])) });
   });
+  r.get('/history/:group', (req, res) => { const list = ofGroup(req.user.id, req.params.group); need(list.length, 'No existe', 404); res.json({ ops: list.map((x) => x.op) }); });
   return r;
 }
 

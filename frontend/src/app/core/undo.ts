@@ -1,5 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { euros } from '@shared/src/format.js';
+import type { Op } from '@shared/src/ops.js';
+import { get } from './api';
 import { Data } from './data';
 import { Toast } from './toast';
 import { Usage } from './usage';
@@ -20,6 +22,16 @@ export class Undo {
       let r = await this.data[what]();
       if (!r.done && r.clash.length && confirm(this.question(r.clash))) r = await this.data[what](true);
       if (r.done) { if (what === 'undo') this.usage.undone(r.of); this.toast.show(text, false, action); } else if (!r.clash.length) this.toast.show('No hay nada más');
+    });
+  }
+  /** Deshace un grupo del histórico, sea de quien sea. Si aquí no está entero, pide sus operaciones al servidor. */
+  async group(x: { group: string; count: number }) {
+    return this.toast.try(async () => {
+      const ops = (await this.data.countOf(x.group)) === x.count ? undefined : (await get<{ ops: Op[] }>(`/history/${x.group}`)).ops;
+      let r = await this.data.undoGroup(x.group, { ops });
+      if (!r.done && r.clash.length && confirm(this.question(r.clash))) r = await this.data.undoGroup(x.group, { ops, force: true });
+      if (r.done) { this.usage.undone(x.group); this.done('Deshecho'); } else if (!r.clash.length) this.toast.show('Ya no hay nada que deshacer');
+      return r.done;
     });
   }
   question(clash: { field: string; current: any; target: any }[]) {

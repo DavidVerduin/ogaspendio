@@ -2,6 +2,7 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { openEngine, type Change, type Engine } from '@shared/client/engine.js';
 import { createScheduler } from '@shared/client/scheduler.js';
 import { createSync, SyncError } from '@shared/client/sync.js';
+import type { Op } from '@shared/src/ops.js';
 import { PREFS_ID } from '@shared/src/schema.js';
 import { Look } from './look';
 import { Session } from './session';
@@ -45,6 +46,7 @@ export class Data {
   readonly saving = signal(0);
   readonly pending = computed(() => { this.tick(); return this.engine?.pending ?? 0; });
   readonly rejected = computed(() => { this.tick(); return this.engine?.rejected ?? 0; });
+  readonly notices = computed(() => { this.tick(); return this.engine?.notices ?? 0; });
   readonly canUndo = computed(() => { this.tick(); return this.engine?.canUndo ?? false; });
   readonly canRedo = computed(() => { this.tick(); return this.engine?.canRedo ?? false; });
   readonly state = computed<SyncState>(() => { const { busy, error } = this.net(); return error ? (error.status === 0 ? 'offline' : error.status === 401 ? 'login' : 'error') : busy ? 'busy' : 'ok'; });
@@ -73,6 +75,14 @@ export class Data {
   run(changes: Change[]) { return this.write(() => this.engine!.run(changes)); }
   undo(force = false) { return this.write(() => this.engine!.undo({ force })); }
   redo(force = false) { return this.write(() => this.engine!.redo({ force })); }
+  undoGroup(group: string, o: { force?: boolean; ops?: Op[] } = {}) { return this.write(() => this.engine!.undoGroup(group, o)); }
+  peek(id: string) { return this.engine?.peek(id); }
+  groups(limit: number) { return this.engine!.groups(limit); }
+  countOf(group: string) { return this.engine!.countOf(group); }
+  problems() { return this.engine!.problems(); }
+  dismiss(group: string) { return this.engine!.dismiss(group); }
+  seeNotices() { return this.engine!.seeNotices(); }
+  get device() { return this.engine?.device ?? ''; }
   setTheme(theme: string) { this.look.set(theme); return this.setPrefs({ theme }); }
   setPrefs(fields: { theme?: string; usage?: boolean }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */

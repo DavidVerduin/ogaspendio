@@ -1,5 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
-import { APIRequestContext, Browser, expect, Page, TestInfo } from '@playwright/test';
+import { APIRequestContext, Browser, BrowserContext, expect, Page, TestInfo } from '@playwright/test';
 import { stampOf } from '../../shared/src/hlc.js';
 import { createOp } from '../../shared/src/ops.js';
 
@@ -33,6 +33,8 @@ export async function device(browser: Browser, info: TestInfo, username?: string
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/.test(m.text())) errors.push(m.text()); });
   return { ctx, page, errors, api: ctx.request };
 }
+/** Vuelve la red. WebKit no siempre lanza «online»: se simula también que la aplicación vuelve al primer plano. */
+export async function online(d: { ctx: BrowserContext; page: Page }) { await d.ctx.setOffline(false); await d.page.evaluate(() => dispatchEvent(new Event('focus'))); }
 /** Indicador de sincronización con todo enviado. */
 export const synced = (page: Page) => page.getByText('Al día', { exact: true }).filter({ visible: true }).first();
 /** Espera a que lo último que se ha tocado esté escrito y enviado. Deja pasar un fotograma: el indicador se pinta en el siguiente. */

@@ -15,6 +15,7 @@ export const routes: Routes = [
       { path: 'categorias', title: T('Categorías'), loadComponent: () => import('./pages/categories.page').then((m) => m.CategoriesPage) },
       { path: 'categorias/nueva/:kind', title: T('Nueva categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
       { path: 'categorias/:id', title: T('Categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
+      { path: 'historico', title: T('Histórico'), loadComponent: () => import('./pages/history.page').then((m) => m.HistoryPage) },
       { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
       { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
       { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },

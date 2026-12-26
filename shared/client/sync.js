@@ -1,5 +1,6 @@
 /** Envía lo pendiente, recibe lo de los demás dispositivos y rehace lo que se ve: lo confirmado más lo que falta por enviar. */
 import { createClock } from '../src/hlc.js';
+import { worthTelling } from '../src/history.js';
 import { applyOp, restamp } from '../src/ops.js';
 import { req } from './db.js';
 import { entry } from './engine.js';
@@ -45,6 +46,9 @@ export function createSync({ engine, send, label = '', lock = (fn) => fn() }) {
     const ids = await db.tx(ALL, 'readwrite', async (s) => {
       /** @type {Set<string>} */
       const touched = new Set();
+      /** @type {string[]} */
+      const notices = [];
+      const tell = (/** @type {Op} */ op, /** @type {any[]} */ l) => { if (l.some((c) => worthTelling(op, c))) notices.push(op.id); };
       const confirm = async (/** @type {Op} */ op) => { s.server.put(applyOp(await req(s.server.get(op.entityId)), op)); touched.add(op.entityId); };
       const sent = new Map(batch.map((g) => [g.group, g]));
       for (const a of reply.acks) {
@@ -54,7 +58,7 @@ export function createSync({ engine, send, label = '', lock = (fn) => fn() }) {
           touched.add(op.entityId);
           if (a.error) { s.ops.put(entry(op, 'rejected', { error: a.error })); continue; }
           const k = acks.get(op.id);
-          s.ops.put(entry(op, 'synced', { seq: k?.seq ?? null, conflicts: k?.conflicts ?? [] }));
+          s.ops.put(entry(op, 'synced', { seq: k?.seq ?? null, conflicts: k?.conflicts ?? [] })); tell(op, k?.conflicts ?? []);
           await confirm(op);
         }
         s.queue.delete(/** @type {number} */ (g.n));
@@ -70,10 +74,11 @@ export function createSync({ engine, send, label = '', lock = (fn) => fn() }) {
         await req(s.server.clear());
         for (const rec of reply.snapshot) { s.server.put(rec); touched.add(rec.id); for (const st of Object.values(rec.edits)) observe(st); if (rec.del) observe(rec.del.stamp); }
       }
-      for (const { seq, op, conflicts } of reply.ops) { s.ops.put(entry(op, 'synced', { seq, conflicts })); observe(op.stamp); await confirm(op); }
+      for (const { seq, op, conflicts } of reply.ops) { s.ops.put(entry(op, 'synced', { seq, conflicts })); tell(op, conflicts); observe(op.stamp); await confirm(op); }
       const drift = reply.now - now();
       await setMeta(s, 'offset', Math.abs(drift) > DRIFT_MS ? drift : 0);
       await setMeta(s, 'last', last); await setMeta(s, 'seen', seen); await setMeta(s, 'cursor', reply.cursor);
+      if (notices.length) await setMeta(s, 'notices', [...new Set([...(await meta(s, 'notices', [])), ...notices])].slice(-200));
       await rebuild(s, touched);
       return [...touched];
     });
