@@ -6,6 +6,7 @@ import { openEngine } from '../../shared/client/engine.js';
 import { createSync, SyncError } from '../../shared/client/sync.js';
 import { applyOp, createOp, editOp } from '../../shared/src/ops.js';
 import { stampOf } from '../../shared/src/hlc.js';
+import { PREFS_ID } from '../../shared/src/schema.js';
 import { DEFAULT_ACCOUNT } from '../../shared/src/seed.js';
 import { rebuild } from '../src/sync.js';
 import { start } from './helpers.js';
@@ -31,6 +32,10 @@ const server = (s, user) => { const out = [...rebuild(s.db, user).values()].sort
 test('primera sincronización: trae los datos de partida una sola vez', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); await a.sync(); await b.sync(); await a.sync();
   assert.equal(a.engine.all('category').length, 15); assert.equal(a.engine.all('account').length, 2); assert.deepEqual(all(a.engine), all(b.engine)); server(s, c.user.id);
+});
+test('lo elegido antes de la primera sincronización no lo pisan los datos de partida', async (t) => {
+  const s = await start(t), c = await s.user('oga'), a = await device(c, { now: () => Date.now() - 5000 }), b = await device(c); await a.engine.run([{ do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme: 'ciruela' } }]); await a.sync(); await b.sync();
+  for (const d of [a, b]) assert.equal(d.get(PREFS_ID).theme, 'ciruela'); server(s, c.user.id);
 });
 test('lo apuntado sin red llega al otro dispositivo', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); a.net.mode = 'down'; const id = await a.add({ note: 'pan' }); await a.edit(id, { amount: 90 }); await assert.rejects(a.sync(), { status: 0 }); assert.equal(a.engine.pending, 2); assert.equal(a.get(id).amount, 90);

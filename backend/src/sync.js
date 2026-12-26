@@ -46,7 +46,8 @@ export function createSync({ db, now = Date.now }) {
 
   function ensureSeed(user) {
     if (db.get('SELECT 1 FROM ops WHERE user_id=? LIMIT 1', user)) return;
-    db.tx(() => { for (const op of seedOps(now(), newId)) apply(user, SERVER_DEVICE, op); });
+    // Con la marca más antigua posible: lo que el usuario haya elegido antes de la primera sincronización siempre gana.
+    db.tx(() => { for (const op of seedOps(0, newId)) apply(user, SERVER_DEVICE, op); });
   }
 
   const r = Router();
