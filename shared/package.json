@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "lint": "tsc -p .",
-    "test": "node --test --test-timeout=300000 --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=client/** --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=95 test/*.test.js",
+    "test": "node --test --test-timeout=300000 --experimental-test-coverage --test-coverage-include=src/** --test-coverage-include=client/** --test-coverage-exclude=client/sync.js --test-coverage-lines=95 --test-coverage-functions=95 --test-coverage-branches=95 test/*.test.js",
     "mutacion": "stryker run"
   },
   "devDependencies": {

@@ -13,6 +13,15 @@ jobs:
       - run: npm ci && node --test --test-timeout=1800000 test/propiedades.test.js
         working-directory: shared
         env: {FC_RUNS: "60000"}
+  sincronizacion:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: "22"}
+      - run: npm ci && node --disable-warning=ExperimentalWarning --test --test-timeout=3000000 --test-name-pattern=propiedad test/sync.test.js
+        working-directory: backend
+        env: {FC_RUNS: "8000"}
   mutacion:
     runs-on: ubuntu-latest
     steps:

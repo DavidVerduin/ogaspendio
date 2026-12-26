@@ -13,6 +13,7 @@ ready
 has() { local t=$1; shift; local out; out=$(req "$@"); [[ $out == *"$t"* ]] || { echo "falta $t en: ${out:0:300}"; return 1; }; }
 has '<app-root>' "$B/"
 has '"username":"humo"' -d '{"username":"humo","password":"password-1"}' "$B/api/auth/register"
+has cat-ocio -d '{"device":"humohumo","cursor":null,"groups":[]}' "$B/api/sync" # escribe y lee datos
 docker compose restart >/dev/null; ready
 has '"username":"humo"' "$B/api/auth/session" # los datos sobreviven a un reinicio
 [ "$(docker inspect -f '{{.Config.User}}' "$OGA_NAME")" = node ]
