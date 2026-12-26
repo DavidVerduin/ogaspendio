@@ -33,6 +33,8 @@ export async function device(browser: Browser, info: TestInfo, username?: string
 }
 /** Indicador de sincronización con todo enviado. */
 export const synced = (page: Page) => page.getByText('Al día', { exact: true }).filter({ visible: true }).first();
+/** Espera a que lo último que se ha tocado esté escrito y enviado. Deja pasar un fotograma: el indicador se pinta en el siguiente. */
+export async function settled(page: Page) { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))); await expect(synced(page)).toBeVisible(); }
 /** Teclea un importe tocando el teclado de la pantalla. */
 export async function amount(page: Page, keys: string) {
   const names: Record<string, string> = { ',': 'Coma', '+': 'Sumar', '−': 'Restar', '×': 'Multiplicar', '÷': 'Dividir' };

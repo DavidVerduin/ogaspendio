@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { amount, device, newUser, shot, spend, synced } from './helpers';
+import { amount, device, newUser, settled, shot, spend, synced } from './helpers';
 
 test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, info) => {
   const { page, errors } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
@@ -62,7 +62,10 @@ test('primera carga lenta o sin red: lo dice, y al llegar los datos se puede apu
 
 test('«Al día» solo aparece cuando ya está escrito: recargar en ese momento no pierde nada', async ({ browser }, info) => {
   const { page } = await newUser(browser, info); await page.goto('/ajustes'); await expect(synced(page)).toBeVisible();
-  // Se mira el indicador en el mismo instante del toque, antes de que dé tiempo a escribir.
-  const text = await page.evaluate(async () => { const b = [...document.querySelectorAll('[role=radio]')].find((x) => x.textContent!.includes('Ciruela')) as HTMLElement; b.click(); await Promise.resolve(); await new Promise((r) => requestAnimationFrame(r)); return [...document.querySelectorAll('sync-badge')].map((x) => x.textContent!.trim()); });
-  expect(text.length).toBeGreaterThan(0); await expect(synced(page)).toBeVisible(); await page.reload(); await expect(synced(page)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('ciruela');
+  // Se anota todo lo que enseña el indicador desde el instante del toque: entre medias tiene que avisar.
+  const text = await page.evaluate(async () => {
+    const seen: string[] = [], o = new MutationObserver(() => seen.push(...[...document.querySelectorAll('sync-badge')].map((x) => x.textContent!.trim()))); o.observe(document.body, { subtree: true, childList: true, characterData: true });
+    ([...document.querySelectorAll('[role=radio]')].find((x) => x.textContent!.includes('Ciruela')) as HTMLElement).click(); await new Promise((r) => setTimeout(r, 400)); o.disconnect(); return seen;
+  });
+  expect(text.join()).toMatch(/Guardando|pendiente/); await settled(page); await page.reload(); await expect(synced(page)).toBeVisible(); expect(await page.evaluate(() => document.documentElement.dataset['theme'])).toBe('ciruela');
 });
