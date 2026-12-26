@@ -1,0 +1,83 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IDBFactory } from 'fake-indexeddb';
+import fc from 'fast-check';
+import { openEngine, randomId } from '../client/engine.js';
+
+const M = { type: 'expense', amount: 1200, date: '2026-12-26', account: 'caja' };
+const open = (idb = new IDBFactory(), o = {}) => openEngine({ name: 'x', idb, ...o });
+const add = async (e, f = {}) => (await e.run([{ do: 'create', entity: 'movement', fields: { ...M, ...f } }])).created[0];
+
+test('crear, editar, borrar; y al reabrir sigue todo', async () => {
+  const idb = new IDBFactory(), e = await open(idb), id = await add(e); assert.equal(e.get(id).amount, 1200); assert.equal(e.pending, 1);
+  await e.run([{ do: 'edit', id, changes: { amount: 5 } }]); assert.equal(await e.run([{ do: 'edit', id, changes: { amount: 5 } }]), null, 'sin cambios no hay operación'); assert.equal(e.pending, 2);
+  const two = await add(e); await e.run([{ do: 'delete', id: two }]); assert.deepEqual(e.all('movement').map((m) => m.id), [id]); assert.deepEqual(e.all('category'), []);
+  const { device } = e; e.close(); const f = await open(idb); assert.equal(f.device, device); assert.equal(f.get(id).amount, 5); assert.equal(f.get(two), null); assert.equal(f.pending, 4); assert.ok(f.canUndo);
+  const q = await f.queue(); assert.deepEqual(q.map((x) => x.ops[0].kind), ['create', 'edit', 'create', 'delete']); const st = q.flatMap((x) => x.ops.map((o) => o.stamp)); assert.deepEqual([...st].sort(), st);
+});
+test('deshacer y rehacer en cadena; un cambio nuevo vacía lo rehacible', async () => {
+  const e = await open(), id = await add(e); for (const amount of [2, 3]) await e.run([{ do: 'edit', id, changes: { amount } }]);
+  assert.ok(!e.canRedo); await e.undo(); assert.equal(e.get(id).amount, 2); await e.undo(); assert.equal(e.get(id).amount, 1200); assert.equal((await e.undo()).done, true); assert.equal(e.get(id), null); assert.ok(!e.canUndo);
+  assert.deepEqual(await e.undo(), { done: false, clash: [], group: null });
+  for (const v of [1200, 2, 3]) { assert.ok(e.canRedo); await e.redo(); assert.equal(e.get(id).amount, v); } assert.ok(!e.canRedo); assert.equal((await e.redo()).done, false);
+  await e.undo(); await e.run([{ do: 'edit', id, changes: { note: 'n' } }]); assert.ok(!e.canRedo); await e.undo(); assert.equal(e.get(id).note, null); assert.equal(e.get(id).amount, 2);
+});
+test('un grupo se guarda y se deshace entero', async () => {
+  const e = await open(), r = await e.run([{ do: 'create', entity: 'category', id: 'ocio', fields: { name: 'Ocio', kind: 'expense', icon: 'x', color: '#000000' } }, { do: 'create', entity: 'movement', id: 'mov1', fields: { ...M, category: 'ocio' } }, { do: 'edit', id: 'mov1', changes: { amount: 7 } }]);
+  assert.deepEqual(r.created, ['ocio', 'mov1']); assert.equal(e.get('mov1').amount, 7); assert.equal((await e.queue()).length, 1); await e.undo(); assert.equal(e.get('ocio'), null); assert.equal(e.get('mov1'), null); await e.redo(); assert.equal(e.get('mov1').amount, 7);
+});
+test('si algo falla a mitad, no queda nada a medias', async () => {
+  const e = await open(), id = await add(e), before = JSON.stringify([e.all('movement'), await e.queue(), await e.history()]);
+  for (const bad of [{ do: 'edit', id, changes: { amount: -1 } }, { do: 'edit', id: 'nada', changes: {} }, { do: 'create', entity: 'movement', id, fields: M }, { do: 'create', entity: 'nada', fields: {} }, { do: 'delete', id: 'nada' }])
+    await assert.rejects(e.run([{ do: 'edit', id, changes: { amount: 99 } }, { do: 'create', entity: 'movement', fields: M }, bad]), JSON.stringify(bad));
+  assert.equal(JSON.stringify([e.all('movement'), await e.queue(), await e.history()]), before);
+  await e.run([{ do: 'delete', id }]); await assert.rejects(e.run([{ do: 'edit', id, changes: { amount: 1 } }]), /ya no existe/); await e.run([{ do: 'restore', id }]); assert.equal(await e.run([{ do: 'restore', id }]), null); assert.equal(e.get(id).amount, 1200);
+});
+test('cierre brusco en cualquier punto del guardado: o todo o nada', async () => {
+  // Corta la transacción tras cada una de sus escrituras y comprueba que al reabrir los almacenes cuadran.
+  const probe = await open(), { IDBObjectStore } = await import('fake-indexeddb'); const put = IDBObjectStore.prototype.put, addTo = IDBObjectStore.prototype.add; let left = Infinity, cuts = 0;
+  const wrap = (f) => function (...a) { if (left-- <= 0) { this.transaction.abort(); throw new Error('corte'); } return f.apply(this, a); };
+  probe.close(); IDBObjectStore.prototype.put = wrap(put); IDBObjectStore.prototype.add = wrap(addTo);
+  try {
+    for (let n = 0; n < 12; n++) {
+      const idb = new IDBFactory(); left = Infinity; const e = await open(idb), id = await add(e); left = n; let ok = true;
+      try { await e.run([{ do: 'edit', id, changes: { amount: 5 } }, { do: 'create', entity: 'movement', fields: M }]); } catch { ok = false; cuts++; }
+      left = Infinity; e.close(); const f = await open(idb); assert.equal(f.get(id).amount, ok ? 5 : 1200); assert.equal(f.all('movement').length, ok ? 2 : 1); assert.equal((await f.queue()).length, ok ? 2 : 1); assert.equal((await f.history()).length, ok ? 3 : 1); assert.equal(f.pending, ok ? 3 : 1); f.close();
+    }
+  } finally { IDBObjectStore.prototype.put = put; IDBObjectStore.prototype.add = addTo; }
+  assert.ok(cuts >= 6, `solo ${cuts} cortes`);
+});
+test('dos pestañas: no repiten marca y cada una ve lo de la otra', async () => {
+  const idb = new IDBFactory(), chans = []; const chan = () => { const c = { onmessage: null, close() {}, postMessage(m) { for (const o of chans) if (o !== c) o.onmessage?.({ data: structuredClone(m) }); } }; chans.push(c); return c; };
+  const a = await open(idb, { channel: chan(), now: () => 1000 }), b = await open(idb, { channel: chan(), now: () => 1000 }); assert.equal(a.device, b.device); let seen = 0; b.subscribe(() => seen++);
+  await Promise.all([1, 2, 3, 4].flatMap((n) => [add(a, { amount: n }), add(b, { amount: n })])); await new Promise((r) => setTimeout(r, 50));
+  assert.equal(a.all('movement').length, 8); assert.equal(b.all('movement').length, 8); assert.ok(seen > 4); const st = (await a.history()).map((h) => h.stamp); assert.equal(new Set(st).size, 8);
+  await a.undo(); await new Promise((r) => setTimeout(r, 20)); assert.equal(b.all('movement').length, 7); assert.ok(b.canRedo);
+});
+test('avisos: se puede dejar de escuchar', async () => { const e = await open(), got = []; const off = e.subscribe((ids) => got.push(ids)); const id = await add(e); off(); await add(e); assert.deepEqual(got, [[id]]); });
+test('histórico: de lo más reciente a lo más antiguo, con límite', async () => { const e = await open(); for (const n of [1, 2, 3]) await add(e, { amount: n }); assert.deepEqual((await e.history(2)).map((h) => h.op.after.amount), [3, 2]); assert.equal((await e.history())[0].status, 'pending'); });
+test('deshacer desde el histórico un cambio antiguo avisa si se pisaría otro', async () => {
+  const e = await open(), id = await add(e), a = await e.run([{ do: 'edit', id, changes: { amount: 2, note: 'a' } }]); await e.run([{ do: 'edit', id, changes: { amount: 3 } }]);
+  const r = await e.undoGroup(a.group); assert.equal(r.done, false); assert.deepEqual(r.clash, [{ field: 'amount', current: 3, target: 1200, id }]); assert.equal(e.get(id).amount, 3); assert.equal(e.get(id).note, 'a');
+  const f = await e.undoGroup(a.group, { force: true }); assert.deepEqual([f.done, f.clash], [true, []]); assert.equal(e.get(id).amount, 1200); assert.equal(e.get(id).note, null); await e.undo(); assert.equal(e.get(id).amount, 3);
+  assert.equal((await e.undoGroup('no-existe')).done, false);
+});
+test('la pila de deshacer tiene un límite', async () => { const e = await open(), id = await add(e); for (let i = 1; i <= 105; i++) await e.run([{ do: 'edit', id, changes: { amount: i } }]); let n = 0; while ((await e.undo()).done) n++; assert.equal(n, 100); assert.equal(e.get(id).amount, 5); });
+test('borrar los datos del dispositivo', async () => { const idb = new IDBFactory(), e = await open(idb); await add(e); await e.destroy(); const f = await open(idb); assert.equal(f.all('movement').length, 0); assert.notEqual(f.device, e.device); });
+test('propiedad: tras cualquier secuencia, deshacer todo vuelve al principio y rehacer todo al final', async () => {
+  const act = fc.oneof(fc.record({ do: fc.constant('create'), amount: fc.integer({ min: 1, max: 9 }) }), fc.record({ do: fc.constant('edit'), i: fc.nat(5), amount: fc.integer({ min: 1, max: 9 }) }), fc.record({ do: fc.constant('delete'), i: fc.nat(5) }));
+  await fc.assert(fc.asyncProperty(fc.array(act, { maxLength: 14 }), async (list) => {
+    const e = await open(); for (const a of list) { const l = e.all('movement'), id = l.length ? l[a.i % l.length]?.id : null; if (a.do === 'create') await add(e, { amount: a.amount }); else if (id) await e.run([a.do === 'edit' ? { do: 'edit', id, changes: { amount: a.amount } } : { do: 'delete', id }]); }
+    const snap = () => e.all('movement').map((m) => [m.id, m.amount]).sort(), end = snap(); while ((await e.undo()).done); assert.deepEqual(snap(), []); while ((await e.redo()).done); assert.deepEqual(snap(), end); e.close();
+  }), { numRuns: Math.min(60, Number(process.env.FC_RUNS ?? 60)) });
+});
+
+test('una pestaña con versión más nueva no se queda bloqueada', async () => {
+  const idb = new IDBFactory(), e = await open(idb); await add(e);
+  await new Promise((ok, ko) => { const r = idb.open('x', 2); r.onsuccess = ok; r.onerror = ko; r.onblocked = () => ko(new Error('bloqueada')); }); await assert.rejects(add(e));
+  await assert.rejects(open(idb), { name: 'VersionError' });
+});
+test('sin canal ni identificador dado, cada dispositivo es distinto', () => { const l = new Set(Array.from({ length: 200 }, randomId)); assert.equal(l.size, 200); for (const x of l) assert.match(x, /^[0-9a-z]{24}$/); });
+test('deshacer desde el histórico vacía lo rehacible y se puede deshacer', async () => {
+  const e = await open(), a = await e.run([{ do: 'create', entity: 'movement', fields: M }]); await add(e); await e.undo(); assert.ok(e.canRedo); await e.undoGroup(a.group); assert.ok(!e.canRedo); assert.equal(e.all('movement').length, 0); await e.undo(); assert.equal(e.all('movement').length, 1);
+});

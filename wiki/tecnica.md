@@ -12,3 +12,6 @@ Todo cambio es una operación con su inversa. Un dato se obtiene aplicando sus o
 - **Borrado y edición a la vez:** se conserva el dato.
 - **Reloj lógico:** una hora mal puesta no desordena los cambios.
 - **Comprobación:** secuencias aleatorias de tres dispositivos en cada PR, 60 000 cada noche, y pruebas de mutación.
+
+## Datos en el dispositivo
+La pantalla lee y escribe en el propio dispositivo (IndexedDB) y nunca espera a la red. El dato, su operación, la cola de envío y la pila de deshacer se guardan en una sola transacción: si la aplicación se cierra a mitad, queda todo o nada. Un test corta el guardado en cada uno de sus pasos para comprobarlo.
