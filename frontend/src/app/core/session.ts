@@ -16,7 +16,7 @@ export class Session {
     return (this.loaded ??= get('/auth/session').then((s) => { this.registrationOpen.set(s.registrationOpen);
         // Si la sesión caducó pero este dispositivo tiene datos, se sigue apuntando: el aviso de sincronización pide volver a entrar.
         if (s.user) this.keep(s.user); else this.recall(); })
-      .catch((e) => { this.loaded = undefined; if (!(e instanceof ApiError) || e.status !== 0) throw e; this.recall(); }));
+      .catch((e) => { this.loaded = undefined; if (!(e instanceof ApiError)) throw e; this.recall(); })); // sin red, o con el servidor caído
   }
   private recall() { try { this.user.set(JSON.parse(localStorage.getItem(KEY) ?? 'null')); } catch { this.user.set(null); } }
   private keep(u: User | null) { this.user.set(u); if (u) localStorage.setItem(KEY, JSON.stringify(u)); else localStorage.removeItem(KEY); }

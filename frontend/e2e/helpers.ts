@@ -23,10 +23,10 @@ export async function newUser(browser: Browser, info: TestInfo, name = 'Oga') {
   expect(r.status()).toBe(201);
   return { ...d, username };
 }
-/** Otro dispositivo. Con `username`, ya con la sesión abierta. */
-export async function device(browser: Browser, info: TestInfo, username?: string) {
+/** Otro dispositivo. Con `username`, ya con la sesión abierta. `sw`: con service worker; apagado por defecto para que las pruebas no dependan de lo guardado. */
+export async function device(browser: Browser, info: TestInfo, username?: string, sw = false) {
   const u = info.project.use;
-  const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile, locale: u.locale, timezoneId: u.timezoneId });
+  const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile, locale: u.locale, timezoneId: u.timezoneId, serviceWorkers: sw ? 'allow' : 'block' });
   if (username) expect((await ctx.request.post('/api/auth/login', { data: { username, password: 'password-1' } })).ok()).toBe(true);
   const page = await ctx.newPage(), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
