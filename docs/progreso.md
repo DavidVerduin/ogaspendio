@@ -9,7 +9,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T04 | Sincronización y fusión entre dispositivos | Fusionada |
 | T05 | Estilo visual, temas y datos en la interfaz | Fusionada |
 | T06 | Apuntar gastos e ingresos en tres toques | Fusionada |
-| T16 | Registro de la medición de uso | En revisión |
+| T16 | Registro de la medición de uso | Fusionada |
+| T07 | Inicio con dónut, saldo y periodos | En revisión |
 
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.

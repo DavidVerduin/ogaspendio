@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
-import { Browser, expect, Page, TestInfo } from '@playwright/test';
+import { APIRequestContext, Browser, expect, Page, TestInfo } from '@playwright/test';
+import { stampOf } from '../../shared/src/hlc.js';
+import { createOp } from '../../shared/src/ops.js';
 
 let n = 0;
 export const uniq = (p: string) => `${p}${Date.now().toString(36)}${process.pid.toString(36)}${n++}`;
@@ -44,4 +46,11 @@ export async function amount(page: Page, keys: string) {
 export async function spend(page: Page, keys: string, category: string, kind = 'gasto') {
   await page.getByRole('link', { name: `Apuntar ${kind}` }).click(); await amount(page, keys); await page.getByRole('button', { name: category, exact: true }).click();
   await expect(page.getByText(/ guardado$/)).toBeVisible(); await expect(page).not.toHaveURL(/nuevo/);
+}
+/** Mete movimientos por la API de sincronización, como otro dispositivo. Mucho más rápido que apuntarlos uno a uno. */
+export async function seed(api: APIRequestContext, list: { amount: number; date: string; category?: string; type?: string; note?: string; account?: string }[]) {
+  const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), at = Date.now();
+  const ops = list.map((m, i) => createOp('movement', uniq('mov-'), { type: 'expense', account: 'cuenta-efectivo', category: m.type === 'income' ? 'cat-nomina' : 'cat-ocio', at: at + i, note: '', ...m }, { id: uniq('op-'), group, stamp: stampOf(at, i, device) }));
+  const r = await api.post('/api/sync', { data: { device, cursor: 0, groups: [{ group, ops }] } }); expect(r.ok()).toBe(true); expect((await r.json()).acks[0].error).toBeUndefined();
+  return ops.map((o) => o.entityId);
 }

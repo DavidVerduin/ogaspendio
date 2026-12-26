@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { evaluate, hasOperation, press, toExpr } from '@shared/src/calc.js';
-import { today } from '@shared/src/dates.js';
+import { format, today } from '@shared/src/dates.js';
 import { euros } from '@shared/src/format.js';
 import { Data, Movement } from '../core/data';
 import { Toast } from '../core/toast';
@@ -78,7 +78,7 @@ export class EntryPage implements OnInit, OnDestroy {
     this.busy = false;
     if (!ok) return;
     localStorage.setItem(ACCOUNT, this.account()); this.usage.end('saved', ok.id, ok.group);
-    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} guardado`);
+    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} guardado${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}`);
     this.leave();
   }
   async remove() { if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: this.id()! }]); return true; })) { this.usage.end('deleted', this.id()); this.undo.done('Borrado'); this.leave(); } }
