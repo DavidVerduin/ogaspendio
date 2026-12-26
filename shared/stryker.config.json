@@ -1,0 +1,10 @@
+{
+  "testRunner": "tap",
+  "tap": { "testFiles": ["test/hlc.test.js", "test/ops.test.js", "test/schema.test.js", "test/propiedades.test.js"], "nodeArgs": ["--test-reporter=tap"] },
+  "mutate": ["src/**/*.js"],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress-append-only"],
+  "clearTextReporter": { "allowColor": false, "logTests": false },
+  "thresholds": { "high": 95, "low": 90, "break": 85 },
+  "timeoutMS": 20000
+}
