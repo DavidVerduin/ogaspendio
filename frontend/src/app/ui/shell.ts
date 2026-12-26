@@ -22,7 +22,7 @@ import { SyncBadge } from './sync-badge';
 })
 export class Shell {
   private readonly undo = inject(Undo); private readonly router = inject(Router);
-  readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
+  readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/movimientos', name: 'Movimientos', icon: 'list' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
   /** Atajos: Ctrl+Z y Ctrl+Mayús+Z para deshacer y rehacer; «g» e «i» para apuntar gasto e ingreso. */
   key(e: KeyboardEvent): void {
     if ((e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
