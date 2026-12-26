@@ -28,6 +28,6 @@ export class Shell {
     if ((e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) this.undo.redo(); else this.undo.undo(); }
-    else if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'g' || k === 'i')) { e.preventDefault(); this.router.navigate(['/nuevo', k === 'g' ? 'gasto' : 'ingreso']); }
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'g' || k === 'i')) { e.preventDefault(); this.router.navigate(['/nuevo', k === 'g' ? 'gasto' : 'ingreso'], { state: { atajo: true } }); }
   }
 }

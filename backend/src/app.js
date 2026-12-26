@@ -5,6 +5,7 @@ import { createAdminRouter } from './admin.js';
 import { createAuth } from './auth.js';
 import { fail } from './lib/util.js';
 import { createSync } from './sync.js';
+import { createUsage } from './usage.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
 const CSP = Object.entries({
@@ -44,6 +45,7 @@ export function createApp({ db, config, log = console }) {
   app.use('/api', auth.requireUser);
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, auth }));
   app.use('/api', createSync({ db }));
+  app.use('/api', createUsage({ db }));
   app.use('/api', () => fail(404, 'No existe'));
 
   if (fs.existsSync(config.staticDir)) {
