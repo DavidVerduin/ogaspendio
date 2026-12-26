@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { DEVICE, deviceOf, MAX_AHEAD_MS, msOf } from '../../shared/src/hlc.js';
+import { DEVICE, deviceOf, MAX_AHEAD_MS, msOf, RULE_DEVICE } from '../../shared/src/hlc.js';
 import { summarize } from '../../shared/src/history.js';
 import { applyOp, conflictsOf, MAX_GROUP, validateOp } from '../../shared/src/ops.js';
+import { isRepeat } from '../../shared/src/repeat.js';
 import { SCHEMA } from '../../shared/src/schema.js';
 import { seedOps, SERVER_DEVICE } from '../../shared/src/seed.js';
 import { need, newId, num, text } from './lib/util.js';
@@ -35,7 +36,7 @@ export function createSync({ db, now = Date.now }) {
       return { group: g.group, ops: db.tx(() => g.ops.map((op) => {
         const bad = validateOp(op);
         if (bad) throw new Reject(bad);
-        if (op.group !== g.group || deviceOf(op.stamp) !== device) throw new Reject('La operación no corresponde a este envío');
+        if (op.group !== g.group || (deviceOf(op.stamp) !== device && !isRepeat(op))) throw new Reject('La operación no corresponde a este envío');
         const old = db.get('SELECT seq, conflicts FROM ops WHERE user_id=? AND id=?', user, op.id);
         return old ? { id: op.id, seq: old.seq, conflicts: JSON.parse(old.conflicts ?? '[]') } : apply(user, device, op);
       })) };
@@ -54,7 +55,7 @@ export function createSync({ db, now = Date.now }) {
   const r = Router();
   r.post('/sync', (req, res) => {
     const user = req.user.id, { device, cursor, groups } = req.body;
-    need(typeof device === 'string' && DEVICE.test(device) && device !== SERVER_DEVICE, 'Dispositivo no válido');
+    need(typeof device === 'string' && DEVICE.test(device) && device !== SERVER_DEVICE && device !== RULE_DEVICE, 'Dispositivo no válido');
     need(cursor === null || (Number.isSafeInteger(cursor) && cursor >= 0), 'Cursor no válido');
     need(Array.isArray(groups) && groups.every((g) => g && typeof g.group === 'string' && Array.isArray(g.ops) && g.ops.length > 0), 'Grupos no válidos');
     need(groups.reduce((a, g) => a + g.ops.length, 0) <= MAX_GROUP, 'Demasiadas operaciones juntas', 413);

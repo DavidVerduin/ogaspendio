@@ -22,3 +22,5 @@ export function dayName(d, now) {
   const s = format(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) });
   return s[0].toUpperCase() + s.slice(1);
 }
+/** «hoy», «mañana», «30 dic», «9 ene 2027»: para seguir a otra palabra. @param {string} d @param {string} now */
+export const shortDay = (d, now) => (d === now ? 'hoy' : d === addDays(now, 1) ? 'mañana' : format(d, { day: 'numeric', month: 'short', ...(d.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) }));

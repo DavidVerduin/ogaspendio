@@ -4,7 +4,7 @@
  * Un registro se obtiene aplicando sus operaciones en CUALQUIER orden y las veces que sea: el resultado no cambia.
  * Para eso cada campo guarda la marca de su último cambio y gana la mayor. Son funciones puras: no modifican lo que reciben.
  */
-import { deviceOf, msOf, parseStamp } from './hlc.js';
+import { deviceOf, msOf, parseStamp, RULE_DEVICE } from './hlc.js';
 import { ID, SCHEMA } from './schema.js';
 
 export const OP_VERSION = 1;
@@ -41,13 +41,16 @@ export const MAX_GROUP = 20_000;
 /** @param {string} a @param {string | undefined} b */
 const later = (a, b) => b === undefined || a > b;
 
+/** Dos dispositivos pueden crear el mismo recurrente con valores distintos y la misma marca: debe ganar el mismo en todos. @param {any} a @param {any} b */
+const tie = (a, b) => String(JSON.stringify(a)) > String(JSON.stringify(b));
+
 /** @param {Rec | null | undefined} rec @param {Op} op @returns {Rec} */
 export function applyOp(rec, op) {
   const r = rec ? { ...rec, fields: { ...rec.fields }, stamps: { ...rec.stamps }, edits: { ...rec.edits } }
     : { id: op.entityId, entity: op.entity, created: false, fields: {}, stamps: {}, edits: {}, del: null };
   if (op.kind === 'create') r.created = true;
   if (op.kind === 'create' || op.kind === 'edit') {
-    for (const [k, v] of Object.entries(op.after)) if (later(op.stamp, r.stamps[k])) { r.fields[k] = v; r.stamps[k] = op.stamp; }
+    for (const [k, v] of Object.entries(op.after)) if (later(op.stamp, r.stamps[k]) || (op.stamp === r.stamps[k] && tie(v, r.fields[k]))) { r.fields[k] = v; r.stamps[k] = op.stamp; }
     const d = deviceOf(op.stamp);
     if (later(op.stamp, r.edits[d])) r.edits[d] = op.stamp;
   }
@@ -173,6 +176,7 @@ export function restamp(ops, next) {
   const map = new Map();
   const fix = (/** @type {Record<string, string>} */ o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, map.get(v) ?? v]));
   return ops.map((op) => {
+    if (deviceOf(op.stamp) === RULE_DEVICE) return op; // su marca es fija
     const stamp = next();
     map.set(op.stamp, stamp);
     return { ...op, stamp, base: fix(op.base), ...(op.seen ? { seen: fix(op.seen) } : {}) };

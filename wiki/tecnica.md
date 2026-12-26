@@ -52,3 +52,10 @@ Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, 
 
 ## Cuentas y transferencias
 Una transferencia es un solo movimiento con origen y destino: no cuenta como gasto ni como ingreso y el saldo total no cambia. El saldo de cada cuenta se calcula a partir de su saldo inicial y sus movimientos.
+
+## Recurrentes
+Una regla (`rule`) dice qué se repite y cuándo. Tras cada intento de sincronizar, el dispositivo crea los movimientos que ya tocan (`shared/src/repeat.js`).
+- **Sin duplicados.** El identificador sale de la regla y la fecha, así que dos dispositivos sin red crean el mismo movimiento.
+- **Sin pisar nada.** Su marca de tiempo es fija y antigua: crearlo tarde no cambia lo corregido ni recupera lo borrado. Si dos dispositivos lo crean con valores distintos, el desempate es igual en todos.
+- **Cambios de calendario y pausas.** `from` indica desde cuándo se apunta: al cambiar las fechas o reanudar no se rellena el pasado.
+- **Reloj adelantado.** Lo apuntado antes de tiempo se retira cuando el servidor corrige la hora.

@@ -27,8 +27,13 @@ const ref = (/** @type {unknown} */ v) => typeof v === 'string' && ID.test(v);
  */
 export const SCHEMA = {
   movement: {
-    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), category: maybe(ref), account: ref, toAccount: maybe(ref), note: text(0, 300) },
-    required: ['type', 'amount', 'date', 'account'], refs: { category: 'category', account: 'account', toAccount: 'account' },
+    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), category: maybe(ref), account: ref, toAccount: maybe(ref), note: text(0, 300), rule: maybe(ref) },
+    required: ['type', 'amount', 'date', 'account'], refs: { category: 'category', account: 'account', toAccount: 'account', rule: 'rule' },
+  },
+  // Qué se repite y cuándo. `from`: no se apunta nada anterior, para que cambiar el calendario o reanudar no rellene el pasado.
+  rule: {
+    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), category: maybe(ref), account: ref, toAccount: maybe(ref), note: text(0, 300), start: isDate, unit: one('dia', 'semana', 'mes', 'anio'), every: int(1, 99), from: maybe(isDate), end: maybe(isDate), paused: bool },
+    required: ['type', 'amount', 'account', 'start', 'unit', 'every'], refs: { category: 'category', account: 'account', toAccount: 'account' },
   },
   category: {
     fields: { name: text(1, 40), kind: one('expense', 'income'), icon, color, order: int(0, 1e6), archived: bool },

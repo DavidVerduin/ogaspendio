@@ -2,15 +2,17 @@
  * Datos en el dispositivo. La interfaz lee de memoria y escribe aquí; nunca espera a la red.
  * Cada cambio guarda en UNA transacción el dato, la operación, su sitio en la cola de envío y la pila de deshacer.
  */
-import { createClock } from '../src/hlc.js';
+import { createClock, deviceOf, RULE_DEVICE } from '../src/hlc.js';
 import { applyOp, createOp, deleteOp, editOp, invert, isAlive, restoreOp, validateOp, view } from '../src/ops.js';
 import { summarize } from '../src/history.js';
+import { pendingRepeats, repeatFields, repeatId, repeatStamp } from '../src/repeat.js';
+import { today } from '../src/dates.js';
 import { openDb, req } from './db.js';
 
 /** @typedef {import('../src/ops.js').Op} Op */
 /** @typedef {import('../src/ops.js').Rec} Rec */
 /** @typedef {import('../src/ops.js').Conflict} Conflict */
-/** @typedef {{ do: 'create', entity: string, id?: string, fields: Record<string, any> } | { do: 'set', entity: string, id: string, fields: Record<string, any> } | { do: 'edit', id: string, changes: Record<string, any> } | { do: 'delete', id: string } | { do: 'restore', id: string }} Change */
+/** @typedef {{ do: 'create', entity: string, id?: string, fields: Record<string, any> } | { do: 'set', entity: string, id: string, fields: Record<string, any> } | { do: 'edit', id: string, changes: Record<string, any> } | { do: 'delete', id: string } | { do: 'restore', id: string } | { do: 'repeat', rule: string, date: string }} Change */
 /** @typedef {{ op: Op, id: string, group: string, entityId: string, stamp: string, status: 'pending' | 'synced' | 'rejected', seq: number | null, conflicts: Conflict[], error: string | null }} Entry */
 /** @typedef {{ n?: number, group: string, ops: Op[] }} Queued */
 /** @typedef {{ field: string, current: any, target: any, id: string }} Clash */
@@ -36,13 +38,13 @@ function upgrade(db, from) {
 /**
  * @param {{ name: string, idb?: IDBFactory, now?: () => number, channel?: { postMessage: (m: any) => void, onmessage: ((e: any) => void) | null, close: () => void } | null }} o
  */
-export async function openEngine({ name, idb = indexedDB, now = Date.now, channel = null }) {
+export async function openEngine({ name, idb = indexedDB, now = () => Date.now(), channel = null }) {
   const db = await openDb(idb, name, 1, upgrade);
   /** @type {Map<string, Rec>} */
   const mem = new Map();
   /** @type {Set<(ids: string[]) => void>} */
   const subs = new Set();
-  const state = { undo: /** @type {string[]} */ ([]), redo: /** @type {string[]} */ ([]), pending: 0, rejected: 0, notices: 0, device: '' };
+  const state = { undo: /** @type {string[]} */ ([]), redo: /** @type {string[]} */ ([]), pending: 0, rejected: 0, notices: 0, device: '', offset: 0 };
 
   /** @param {Stores} s @param {string} k @param {any} [def] */
   const meta = async (s, k, def = null) => (await req(s.meta.get(k))) ?? def;
@@ -51,7 +53,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
 
   /** @param {Stores} s */
   async function readState(s) {
-    state.device = await meta(s, 'device'); state.undo = await meta(s, 'undo', []); state.redo = await meta(s, 'redo', []);
+    state.device = await meta(s, 'device'); state.offset = await meta(s, 'offset', 0); state.undo = await meta(s, 'undo', []); state.redo = await meta(s, 'redo', []);
     let pending = 0; for (const q of /** @type {Queued[]} */ (await req(s.queue.getAll()))) pending += q.ops.length;
     state.pending = pending; state.rejected = (await meta(s, 'rejected', [])).length; state.notices = (await meta(s, 'notices', [])).length;
   }
@@ -98,7 +100,8 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
     for (const r of touched.values()) s.recs.put(r);
     for (const op of ops) s.ops.put(entry(op, 'pending'));
     s.queue.add({ group, ops });
-    await setMeta(s, 'last', ops[ops.length - 1].stamp);
+    // Lo que crea una regla lleva una marca antigua: el reloj no debe retroceder hasta ella.
+    await setMeta(s, 'last', ops.reduce((a, op) => (op.stamp > a ? op.stamp : a), (await meta(s, 'last')) ?? ''));
     return { group, ids: [...touched.keys()] };
   }
   /** @param {Stores} s @param {'undo' | 'redo'} stack @param {string} group */
@@ -106,9 +109,10 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
 
   /**
    * Aplica varios cambios como uno solo: se guardan, se envían y se deshacen a la vez. Devuelve null si no cambian nada.
-   * @param {Change[]} changes
+   * `track: false`: no lo ha hecho la persona, así que «Deshacer» no lo tiene en cuenta (sí se puede desde el histórico).
+   * @param {Change[]} changes @param {{ track?: boolean }} [o]
    */
-  async function run(changes) {
+  async function run(changes, { track = true } = {}) {
     /** @type {string[]} */
     const created = [];
     const out = await db.tx(ALL, 'readwrite', async (s) => {
@@ -118,6 +122,12 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
             const id = x.id ?? randomId();
             if (await c.get(id)) throw new Error('Ese dato ya existe');
             await c.put(createOp(x.entity, id, x.fields, c.meta())); created.push(id);
+            continue;
+          }
+          if (x.do === 'repeat') {
+            const rule = view(await c.get(x.rule)), id = repeatId(x.rule, x.date);
+            // Si ya existió, aunque se borrara, no se vuelve a crear.
+            if (rule && !rule.paused && !(await c.get(id))) await c.put(createOp('movement', id, repeatFields(rule, x.date), { ...c.meta(), stamp: repeatStamp(x.date) }));
             continue;
           }
           const rec = await c.get(x.id);
@@ -133,7 +143,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
           else await c.put(x.do === 'edit' ? editOp(rec, x.changes, c.meta()) : deleteOp(rec, c.meta()));
         }
       });
-      if (w) { await pushStack(s, 'undo', w.group); await setMeta(s, 'redo', []); }
+      if (w && track) { await pushStack(s, 'undo', w.group); await setMeta(s, 'redo', []); }
       return w;
     });
     if (out) await changed(out.ids);
@@ -179,6 +189,8 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
 
   return {
     run, undoGroup,
+    /** Apunta los recurrentes que ya tocan. Repetirlo no duplica nada. El día es el de este equipo, corregido con el del servidor si su reloj va mal. @param {string} [day] */
+    async repeat(day = today(new Date(now() + state.offset))) { const due = pendingRepeats(this.all('rule'), day, (id) => mem.has(id)); return due.length ? run(due, { track: false }) : null; },
     /** @param {{ force?: boolean }} [o] */
     undo: (o) => step('undo', o?.force),
     /** @param {{ force?: boolean }} [o] */
@@ -213,7 +225,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
       const r = s.ops.index('stamp').openCursor(null, 'prev');
       for (let c = await req(r); c; c = await req(r)) { const e = /** @type {Entry} */ (c.value), l = by.get(e.group); if (l) l.unshift(e); else if (by.size < limit) by.set(e.group, [e]); else break; c.continue(); }
       const out = [];
-      for (const l of by.values()) out.push(summarize(l, l[0].op.undoes ? ((await req(s.ops.get(l[0].op.undoes)))?.group ?? null) : null, l[0].status));
+      for (const g of by.keys()) { const l = /** @type {Entry[]} */ (await req(s.ops.index('group').getAll(g))).sort((a, b) => (order(a) < order(b) ? -1 : 1)); out.push(summarize(l, l[0].op.undoes ? ((await req(s.ops.get(l[0].op.undoes)))?.group ?? null) : null, l[0].status)); }
       return out;
     }),
     /** Cuántas operaciones de un grupo hay aquí: si faltan, para deshacerlo hay que pedirlas al servidor. @param {string} group */
@@ -236,6 +248,8 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
   };
 }
 class Stop extends Error {}
+/** Orden dentro de un grupo. Lo creado por una regla lleva una marca antigua, pero va detrás de la regla. @param {Entry} e */
+const order = (e) => (deviceOf(e.stamp) === RULE_DEVICE ? `~${e.stamp}` : e.stamp);
 
 /** @param {Op} op @param {Entry['status']} status @param {Partial<Entry>} [extra] @returns {Entry} */
 export const entry = (op, status, extra = {}) => ({ op, id: op.id, group: op.group, entityId: op.entityId, stamp: op.stamp, status, seq: null, conflicts: [], error: null, ...extra });

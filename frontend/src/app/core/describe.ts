@@ -12,6 +12,7 @@ export class Describe {
   private readonly data = inject(Data); private readonly undo = inject(Undo);
   title(ops: Op[], count: number): string {
     const [o] = ops;
+    if (count > 1 && o.entity === 'rule' && o.kind === 'create' && ops.slice(1).every((x) => x.after['rule'] === o.entityId)) return `${this.title([o], 1)}, con ${count - 1} ${count === 2 ? 'movimiento' : 'movimientos'}`;
     if (count > 1) { const same = ops.every((x) => x.entity === o.entity && x.kind === o.kind), n = NOUN[o.entity]; return same && n ? `${count} ${n[1]} ${DONE[o.kind][n[2]]}s` : `${count} cambios a la vez`; }
     const f = { ...this.data.peek(o.entityId), ...o.after };
     if (o.entity === 'movement') {

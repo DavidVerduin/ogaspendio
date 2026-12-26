@@ -18,13 +18,15 @@ import { Topbar } from '../ui/topbar';
       <div class="row"><cat-icon [icon]="icon()" [color]="color()"/><label class="field grow"><span>Nombre</span><input [value]="name()" (input)="name.set($any($event.target).value)" maxlength="40" required autocomplete="off"></label></div>
       <label class="field"><span>Saldo inicial (€)</span><input [value]="initial()" (input)="initial.set($any($event.target).value)" placeholder="0,00" autocomplete="off"></label><p class="small muted">Lo que había antes del primer movimiento. Puede ser negativo, como en una tarjeta de crédito.</p>
       <look-picker [(color)]="color" [(icon)]="icon"/><button class="btn primary">Guardar</button></form>
-      @if (id() && !old()) { <button class="btn danger" type="button" [disabled]="only()" (click)="remove()"><ui-icon [name]="used() ? 'archive' : 'trash'"/>{{ used() ? 'Archivar' : 'Borrar' }}</button>
-        <p class="small muted">{{ only() ? 'Es la única cuenta en uso: hace falta al menos una.' : used() ? 'Tiene ' + used() + (used() === 1 ? ' movimiento' : ' movimientos') + '. Al archivarla deja de salir al apuntar y ellos la conservan.' : 'No tiene movimientos.' }}</p> }</main> }`,
+      @if (id() && !old()) { <button class="btn danger" type="button" [disabled]="only()" (click)="remove()"><ui-icon [name]="used() || ruled() ? 'archive' : 'trash'"/>{{ used() || ruled() ? 'Archivar' : 'Borrar' }}</button>
+        <p class="small muted">{{ only() ? 'Es la única cuenta en uso: hace falta al menos una.' : used() ? 'Tiene ' + used() + (used() === 1 ? ' movimiento' : ' movimientos') + '. Al archivarla deja de salir al apuntar y ellos la conservan.' : ruled() ? 'La usa un gasto recurrente. Al archivarla deja de salir al apuntar.' : 'No tiene movimientos.' }}</p> }</main> }`,
 })
 export class WalletPage implements OnInit {
   private readonly data = inject(Data); private readonly toast = inject(Toast); private readonly undo = inject(Undo); private readonly location = inject(Location);
   readonly id = input<string>(); readonly ready = signal(false); readonly name = signal(''); readonly icon = signal('wallet'); readonly color = signal('#4a7fd6'); readonly initial = signal(''); readonly old = signal(false);
   readonly used = computed(() => this.data.movements().filter((m) => m.account === this.id() || m.toAccount === this.id()).length); readonly only = computed(() => this.data.accounts().filter((a) => !a.archived).length <= 1);
+  /** La usa un recurrente: si se borrara, lo siguiente que apuntase se quedaría sin ella. */
+  readonly ruled = computed(() => this.data.rules().some((r) => r.account === this.id() || r.toAccount === this.id()));
   ngOnInit() {
     const a = this.id() ? this.data.get<Account>(this.id()!) : null;
     if (this.id() && !a) { this.toast.show('Esa cuenta ya no existe', true); this.location.back(); return; }
@@ -39,7 +41,7 @@ export class WalletPage implements OnInit {
     if (await this.toast.try(async () => { await this.data.run([this.id() ? { do: 'edit', id: this.id()!, changes: f } : { do: 'create', entity: 'account', fields: { ...f, order: Math.max(-1, ...all.map((a) => a.order ?? 0)) + 1, archived: false } }]); return true; })) { this.undo.done('Cuenta guardada'); this.location.back(); }
   }
   async remove() {
-    const used = this.used();
+    const used = this.used() || this.ruled();
     if (await this.toast.try(async () => { await this.data.run([used ? { do: 'edit', id: this.id()!, changes: { archived: true } } : { do: 'delete', id: this.id()! }]); return true; })) { this.undo.done(used ? 'Cuenta archivada' : 'Cuenta borrada'); this.location.back(); }
   }
 }
