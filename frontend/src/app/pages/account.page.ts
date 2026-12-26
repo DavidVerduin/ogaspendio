@@ -4,11 +4,12 @@ import { Data } from '../core/data';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
 import { Icon } from '../ui/icon';
+import { SyncBadge } from '../ui/sync-badge';
 import { Topbar } from '../ui/topbar';
 
 @Component({
-  selector: 'page-account', imports: [FormsModule, Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/ajustes" heading="Mi cuenta"/><main class="page">
+  selector: 'page-account', imports: [FormsModule, Topbar, Icon, SyncBadge], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ui-topbar back="/ajustes" heading="Mi cuenta"><sync-badge/></ui-topbar><main class="page">
     <form class="panel" (ngSubmit)="save()"><h2>Perfil</h2><p class="muted">Usuario: {{ s.user()?.username }}</p>
       <label class="field"><span>Tu nombre</span><input name="d" [(ngModel)]="name" maxlength="40" required></label><button class="btn primary">Guardar nombre</button></form>
     <form class="panel" (ngSubmit)="change()"><h2>Contraseña</h2>

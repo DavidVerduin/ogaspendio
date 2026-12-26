@@ -1,6 +1,6 @@
 import { expect, Page, test } from '@playwright/test';
 import { AUTO, THEMES } from '../src/app/core/themes';
-import { a11y, device, newUser, shot, synced } from './helpers';
+import { a11y, device, newUser, settled, shot, synced } from './helpers';
 
 const theme = (p: Page) => p.evaluate(() => document.documentElement.dataset['theme']);
 
@@ -17,7 +17,7 @@ test('todas las paletas cumplen contraste AA', () => {
 
 test('elegir un tema: se aplica, se recuerda y llega a otro dispositivo', async ({ browser }, info) => {
   const a = await newUser(browser, info); await a.page.goto('/ajustes'); await expect(a.page.getByRole('radio', { name: 'Automático' })).toBeChecked();
-  await a.page.getByRole('radio', { name: 'Ciruela' }).click(); expect(await theme(a.page)).toBe('ciruela'); await expect(synced(a.page)).toBeVisible();
+  await a.page.getByRole('radio', { name: 'Ciruela' }).click(); expect(await theme(a.page)).toBe('ciruela'); await settled(a.page);
   await a.page.reload(); expect(await theme(a.page)).toBe('ciruela'); await shot(a.page, info, '05-ajustes');
   const b = await device(browser, info, a.username); await b.page.goto('/'); await expect.poll(() => theme(b.page)).toBe('ciruela'); expect([...a.errors, ...b.errors]).toEqual([]);
 });

@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Data } from '../core/data';
+import { RouterLink, Router, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Undo } from '../core/undo';
 import { Icon } from './icon';
 import { SyncBadge } from './sync-badge';
 
 /** Marco de la aplicación: barra inferior en el móvil y lateral en pantallas anchas. */
 @Component({
   selector: 'ui-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SyncBadge], changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown)': 'key($event)' },
   template: `<div class="body"><router-outlet/></div>
     <nav aria-label="Principal"><a class="brand" routerLink="/"><img src="favicon.svg" alt="" width="36" height="36"><b class="num">Ogaspendio</b></a>
       @for (l of links; track l.url) { <a class="tab" [routerLink]="l.url" routerLinkActive="on" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l.url === '/' }"><ui-icon [name]="l.icon"/><span>{{ l.name }}</span></a> }
@@ -20,6 +21,13 @@ import { SyncBadge } from './sync-badge';
       .tab{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:.8rem;min-height:48px;padding:0 .9rem;font-size:1rem}}`,
 })
 export class Shell {
-  readonly data = inject(Data);
+  private readonly undo = inject(Undo); private readonly router = inject(Router);
   readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
+  /** Atajos: Ctrl+Z y Ctrl+Mayús+Z para deshacer y rehacer; «g» e «i» para apuntar gasto e ingreso. */
+  key(e: KeyboardEvent): void {
+    if ((e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
+    const k = e.key.toLowerCase();
+    if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) this.undo.redo(); else this.undo.undo(); }
+    else if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'g' || k === 'i')) { e.preventDefault(); this.router.navigate(['/nuevo', k === 'g' ? 'gasto' : 'ingreso']); }
+  }
 }

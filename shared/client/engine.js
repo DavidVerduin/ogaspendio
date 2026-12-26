@@ -9,7 +9,7 @@ import { openDb, req } from './db.js';
 /** @typedef {import('../src/ops.js').Op} Op */
 /** @typedef {import('../src/ops.js').Rec} Rec */
 /** @typedef {import('../src/ops.js').Conflict} Conflict */
-/** @typedef {{ do: 'create', entity: string, id?: string, fields: Record<string, any> } | { do: 'edit', id: string, changes: Record<string, any> } | { do: 'delete', id: string } | { do: 'restore', id: string }} Change */
+/** @typedef {{ do: 'create', entity: string, id?: string, fields: Record<string, any> } | { do: 'set', entity: string, id: string, fields: Record<string, any> } | { do: 'edit', id: string, changes: Record<string, any> } | { do: 'delete', id: string } | { do: 'restore', id: string }} Change */
 /** @typedef {{ op: Op, id: string, group: string, entityId: string, stamp: string, status: 'pending' | 'synced' | 'rejected', seq: number | null, conflicts: Conflict[], error: string | null }} Entry */
 /** @typedef {{ n?: number, group: string, ops: Op[] }} Queued */
 /** @typedef {{ field: string, current: any, target: any, id: string }} Clash */
@@ -120,6 +120,12 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
             continue;
           }
           const rec = await c.get(x.id);
+          // Crea o cambia según lo que haya AHORA: fuera de la transacción, una sincronización podría colarse en medio.
+          if (x.do === 'set') {
+            if (!rec) await c.put(createOp(x.entity, x.id, x.fields, c.meta()));
+            else { if (!isAlive(rec)) await c.put(restoreOp(rec, c.meta())); await c.put(editOp(/** @type {Rec} */ (await c.get(x.id)), x.fields, c.meta())); }
+            continue;
+          }
           if (!rec) throw new Error('Ese dato ya no existe');
           if (x.do === 'restore') await c.put(isAlive(rec) ? null : restoreOp(rec, c.meta()));
           else if (!isAlive(rec)) throw new Error('Ese dato ya no existe');
