@@ -10,14 +10,15 @@ import { Donut } from '../ui/donut';
 import { MoveList } from '../ui/move-list';
 import { PeriodBar } from '../ui/period-bar';
 import { SyncBadge } from '../ui/sync-badge';
+import { SyncNotice } from '../ui/sync-notice';
 import { Topbar } from '../ui/topbar';
 
 /** Resumen del periodo: en qué se ha ido el dinero, cuánto queda y qué se ha apuntado. */
 @Component({
-  selector: 'page-home', imports: [RouterLink, Topbar, SyncBadge, Actions, PeriodBar, Donut, CatIcon, MoveList], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-home', imports: [SyncNotice, RouterLink, Topbar, SyncBadge, Actions, PeriodBar, Donut, CatIcon, MoveList], changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(touchstart)': 'touch($event)', '(touchend)': 'swipe($event)' },
   template: `<ui-topbar heading="Inicio" [wide]="true"><sync-badge/></ui-topbar>
-    <main class="page"><div class="a"><period-bar/>
+    <main class="page"><div class="a"><sync-notice/><period-bar/>
       <section class="panel sum" aria-label="Resumen"><ui-donut [parts]="parts()" [(active)]="active" [label]="label()">
           @if (focus(); as f) { <small class="muted ell">{{ f.name }}</small><b class="big">{{ euros(f.amount) }}</b><small class="muted">{{ f.pct }} % del gasto</small> } @else { <small class="muted">Balance</small><b class="big" [class.long]="signed(t().net).length > 10" [class.neg]="t().net < 0">{{ signed(t().net) }}</b> }</ui-donut>
         <dl><div><dt>Ingresos</dt><dd class="in">{{ euros(t().income) }}</dd></div><div><dt>Gastos</dt><dd class="out">{{ euros(t().expense) }}</dd></div><div><dt>Saldo hoy</dt><dd>{{ euros(total()) }}</dd></div></dl></section>

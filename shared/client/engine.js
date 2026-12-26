@@ -4,6 +4,7 @@
  */
 import { createClock } from '../src/hlc.js';
 import { applyOp, createOp, deleteOp, editOp, invert, isAlive, restoreOp, validateOp, view } from '../src/ops.js';
+import { summarize } from '../src/history.js';
 import { openDb, req } from './db.js';
 
 /** @typedef {import('../src/ops.js').Op} Op */
@@ -41,7 +42,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
   const mem = new Map();
   /** @type {Set<(ids: string[]) => void>} */
   const subs = new Set();
-  const state = { undo: /** @type {string[]} */ ([]), redo: /** @type {string[]} */ ([]), pending: 0, rejected: 0, device: '' };
+  const state = { undo: /** @type {string[]} */ ([]), redo: /** @type {string[]} */ ([]), pending: 0, rejected: 0, notices: 0, device: '' };
 
   /** @param {Stores} s @param {string} k @param {any} [def] */
   const meta = async (s, k, def = null) => (await req(s.meta.get(k))) ?? def;
@@ -52,7 +53,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
   async function readState(s) {
     state.device = await meta(s, 'device'); state.undo = await meta(s, 'undo', []); state.redo = await meta(s, 'redo', []);
     let pending = 0; for (const q of /** @type {Queued[]} */ (await req(s.queue.getAll()))) pending += q.ops.length;
-    state.pending = pending; state.rejected = (await meta(s, 'rejected', [])).length;
+    state.pending = pending; state.rejected = (await meta(s, 'rejected', [])).length; state.notices = (await meta(s, 'notices', [])).length;
   }
   /** Relee de la base lo que ha cambiado y avisa. Sin `ids`, todo. @param {string[] | null} ids */
   async function refresh(ids) {
@@ -186,9 +187,13 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
     get canRedo() { return state.redo.length > 0; },
     get pending() { return state.pending; },
     get rejected() { return state.rejected; },
+    /** Cambios que coincidieron con los de otro dispositivo y aún no se han visto. */
+    get notices() { return state.notices; },
     get device() { return state.device; },
     /** @param {string} id */
     get: (id) => view(mem.get(id)),
+    /** Los campos aunque esté borrado: para describirlo en el histórico. @param {string} id @returns {any} */
+    peek: (id) => mem.get(id)?.fields ?? null,
     /** @param {string} entity @returns {any[]} */
     all: (entity) => { const out = []; for (const r of mem.values()) if (r.entity === entity) { const v = view(r); if (v) out.push(v); } return out; },
     /** Avisa tras cada cambio, también si lo hizo otra pestaña. Devuelve cómo dejar de escuchar. @param {(ids: string[]) => void} f */
@@ -201,6 +206,19 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
       for (let c = await req(r); c && out.length < limit; c = await req(r)) { out.push(c.value); c.continue(); }
       return out;
     }),
+    /** Histórico de este dispositivo, por grupos. @param {number} [limit] @returns {Promise<import('../src/history.js').Item[]>} */
+    groups: (limit = 40) => db.tx(['ops'], 'readonly', async (s) => {
+      /** @type {Map<string, Entry[]>} */
+      const by = new Map();
+      const r = s.ops.index('stamp').openCursor(null, 'prev');
+      for (let c = await req(r); c; c = await req(r)) { const e = /** @type {Entry} */ (c.value), l = by.get(e.group); if (l) l.unshift(e); else if (by.size < limit) by.set(e.group, [e]); else break; c.continue(); }
+      const out = [];
+      for (const l of by.values()) out.push(summarize(l, l[0].op.undoes ? ((await req(s.ops.get(l[0].op.undoes)))?.group ?? null) : null, l[0].status));
+      return out;
+    }),
+    /** Cuántas operaciones de un grupo hay aquí: si faltan, para deshacerlo hay que pedirlas al servidor. @param {string} group */
+    countOf: (group) => db.tx(['ops'], 'readonly', (s) => req(s.ops.index('group').count(group))),
+    async seeNotices() { await db.tx(['meta'], 'readwrite', (s) => setMeta(s, 'notices', [])); await changed([]); },
     /** @returns {Promise<Queued[]>} */
     queue: () => db.tx(['queue'], 'readonly', (s) => req(s.queue.getAll())),
     /** Borra los datos de este dispositivo. */

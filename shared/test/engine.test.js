@@ -81,3 +81,7 @@ test('sin canal ni identificador dado, cada dispositivo es distinto', () => { co
 test('deshacer desde el histórico vacía lo rehacible y se puede deshacer', async () => {
   const e = await open(), a = await e.run([{ do: 'create', entity: 'movement', fields: M }]); await add(e); await e.undo(); assert.ok(e.canRedo); await e.undoGroup(a.group); assert.ok(!e.canRedo); assert.equal(e.all('movement').length, 0); await e.undo(); assert.equal(e.all('movement').length, 1);
 });
+test('histórico por grupos: los grandes no se parten y se sabe qué deshace qué', async () => {
+  const e = await open(), one = await add(e); await e.run(Array.from({ length: 12 }, (_, i) => ({ do: 'create', entity: 'category', fields: { name: `c${i}`, kind: 'expense', icon: 'x', color: '#000000' } }))); await e.undo(); await e.run([{ do: 'edit', id: one, changes: { amount: 3 } }]);
+  const g = await e.groups(); assert.deepEqual(g.map((x) => [x.count, x.ops[0].kind, x.status]), [[1, 'edit', 'pending'], [12, 'delete', 'pending'], [12, 'create', 'pending'], [1, 'create', 'pending']]); assert.equal(g[1].undoes, g[2].group); assert.equal(g[0].undoes, null); assert.deepEqual((await e.groups(2)).map((x) => x.count), [1, 12]); assert.equal(await e.countOf(g[2].group), 12); assert.equal(await e.countOf('nada'), 0); assert.equal(e.get(g[2].ops[0].entityId), null); assert.equal(e.peek(g[2].ops[0].entityId).name, 'c0'); assert.equal(e.peek('nada'), null); assert.equal(e.notices, 0); await e.seeNotices();
+});

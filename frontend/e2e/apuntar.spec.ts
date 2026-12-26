@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { amount, device, newUser, settled, shot, spend, synced } from './helpers';
+import { amount, device, newUser, online, settled, shot, spend, synced } from './helpers';
 
 test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, info) => {
   const { page, errors } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
@@ -36,7 +36,7 @@ test('dos dispositivos sin red acaban iguales', async ({ browser }, info) => {
   await a.page.waitForLoadState('networkidle'); await b.page.waitForLoadState('networkidle'); await a.ctx.setOffline(true); await b.ctx.setOffline(true);
   await spend(a.page, '1', 'Ocio'); await expect(a.page.getByText(/Sin conexión · 1 pendiente/).filter({ visible: true }).first()).toBeVisible(); await shot(a.page, info, '06-sin-conexion');
   await b.page.locator('move-row').getByRole('link', { name: /Casa/ }).click(); await amount(b.page, '20'); await b.page.getByRole('button', { name: 'Guardar cambios' }).click(); await a.page.locator('move-row').getByRole('link', { name: /Casa/ }).click(); await a.page.getByLabel('Nota').fill('luz'); await a.page.getByRole('button', { name: 'Guardar cambios' }).click();
-  await a.ctx.setOffline(false); await expect(synced(a.page)).toBeVisible(); await b.ctx.setOffline(false); await expect(synced(b.page)).toBeVisible(); await a.page.evaluate(() => dispatchEvent(new Event('focus')));
+  await online(a); await expect(synced(a.page)).toBeVisible(); await online(b); await expect(synced(b.page)).toBeVisible(); await a.page.evaluate(() => dispatchEvent(new Event('focus')));
   for (const p of [a.page, b.page]) { await expect(p.locator('move-row').getByRole('link', { name: /Casa luz.*−20,00/ })).toBeVisible(); await expect(p.locator('move-row').getByRole('link', { name: /Ocio.*−1,00/ })).toBeVisible(); await expect(p.locator('move-row')).toHaveCount(2); } expect([...a.errors, ...b.errors]).toEqual([]);
 });
 
