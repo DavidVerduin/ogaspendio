@@ -62,3 +62,6 @@ Una regla (`rule`) dice qué se repite y cuándo. Tras cada intento de sincroniz
 
 ## Presupuestos
 Un límite mensual por categoría (`budget`), con identificador fijo para que dos dispositivos no lo dupliquen. Lo gastado se calcula de los movimientos (`shared/src/budget.js`). Se avisa desde el 80 % del límite, al apuntar y en el inicio.
+
+## Estadísticas
+Doce meses en barras y comparación con el mes anterior o con el mismo mes del año pasado (`shared/src/trends.js`). El mes en curso se compara hasta el mismo día del otro, y la media solo cuenta los meses terminados desde el primer gasto. Los mismos datos están en una tabla.

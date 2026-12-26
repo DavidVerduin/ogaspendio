@@ -24,6 +24,7 @@ export const routes: Routes = [
       { path: 'recurrentes/nuevo', title: T('Nuevo recurrente'), loadComponent: () => import('./pages/rule.page').then((m) => m.RulePage) },
       { path: 'recurrentes/:id', title: T('Recurrente'), loadComponent: () => import('./pages/rule.page').then((m) => m.RulePage) },
       { path: 'presupuestos', title: T('Presupuestos'), loadComponent: () => import('./pages/budgets.page').then((m) => m.BudgetsPage) },
+      { path: 'estadisticas', title: T('Estadísticas'), loadComponent: () => import('./pages/stats.page').then((m) => m.StatsPage) },
       { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
       { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
       { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
