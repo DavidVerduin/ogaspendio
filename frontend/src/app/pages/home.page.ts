@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { euros, signed } from '@shared/src/format.js';
 import { balance, byCategory, percents, totals, within } from '@shared/src/stats.js';
 import { Data } from '../core/data';
@@ -13,7 +14,7 @@ import { Topbar } from '../ui/topbar';
 
 /** Resumen del periodo: en qué se ha ido el dinero, cuánto queda y qué se ha apuntado. */
 @Component({
-  selector: 'page-home', imports: [Topbar, SyncBadge, Actions, PeriodBar, Donut, CatIcon, MoveList], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-home', imports: [RouterLink, Topbar, SyncBadge, Actions, PeriodBar, Donut, CatIcon, MoveList], changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(touchstart)': 'touch($event)', '(touchend)': 'swipe($event)' },
   template: `<ui-topbar heading="Inicio" [wide]="true"><sync-badge/></ui-topbar>
     <main class="page"><div class="a"><period-bar/>
@@ -21,11 +22,11 @@ import { Topbar } from '../ui/topbar';
           @if (focus(); as f) { <small class="muted ell">{{ f.name }}</small><b class="big">{{ euros(f.amount) }}</b><small class="muted">{{ f.pct }} % del gasto</small> } @else { <small class="muted">Balance</small><b class="big" [class.long]="signed(t().net).length > 10" [class.neg]="t().net < 0">{{ signed(t().net) }}</b> }</ui-donut>
         <dl><div><dt>Ingresos</dt><dd class="in">{{ euros(t().income) }}</dd></div><div><dt>Gastos</dt><dd class="out">{{ euros(t().expense) }}</dd></div><div><dt>Saldo hoy</dt><dd>{{ euros(total()) }}</dd></div></dl></section>
       <ui-actions/>
-      @if (parts().length) { <section class="panel cats"><h2>En qué se ha ido</h2><ul>@for (c of parts(); track c.id) { <li [class.dim]="active() && active() !== c.id && !(active() === '$resto' && rest().has(c.id))" (pointerenter)="active.set(c.id)" (pointerleave)="active.set(null)"><cat-icon [icon]="c.icon" [color]="c.color"/><span class="grow"><b class="ell">{{ c.name }}</b><small class="muted">{{ c.pct }} %</small></span><b class="num">{{ euros(c.amount) }}</b></li> }</ul></section> }</div>
+      @if (parts().length) { <section class="panel cats"><h2>En qué se ha ido</h2><ul>@for (c of parts(); track c.id) { <li [class.dim]="active() && active() !== c.id && !(active() === '$resto' && rest().has(c.id))" (pointerenter)="active.set(c.id)" (pointerleave)="active.set(null)"><a routerLink="/movimientos" [queryParams]="{ categoria: c.id }"><cat-icon [icon]="c.icon" [color]="c.color"/><span class="grow"><b class="ell">{{ c.name }}</b><small class="muted">{{ c.pct }} %</small></span><b class="num">{{ euros(c.amount) }}</b></a></li> }</ul></section> }</div>
       <div class="b">@if (list().length) { <move-list [list]="list()"/> } @else { <section class="panel"><p class="muted">{{ data.movements().length ? 'Nada apuntado en este periodo.' : 'Todavía no hay nada. Toca «Gasto» para apuntar el primero.' }}</p></section> }</div></main>`,
   styles: `:host{display:block;touch-action:pan-y} .a,.b{display:grid;gap:1rem;align-content:start;min-width:0} .page{padding-bottom:5.5rem} .big{font:700 1.6rem var(--display);line-height:1.2;white-space:nowrap} .big.long{font-size:1.2rem} .neg{color:var(--out)} .mid small{max-width:100%} small{font-size:.84rem}
     dl{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;text-align:center} dt{font-size:.84rem;color:var(--muted)} dd{margin:0;font-weight:700;font-size:clamp(.86rem,3.9vw,1.05rem);white-space:nowrap} .in{color:var(--in)} .out{color:var(--out)}
-    ul{list-style:none;padding:0;display:grid;gap:.2rem} li{display:flex;align-items:center;gap:.8rem;min-height:56px;transition:opacity .15s} li .grow{display:grid} li cat-icon{width:2.4rem;height:2.4rem} .dim{opacity:.45}
+    ul{list-style:none;padding:0;display:grid;gap:.2rem} li{transition:opacity .15s} li a{display:flex;align-items:center;gap:.8rem;min-height:56px;color:var(--text);text-decoration:none} li .grow{display:grid} li cat-icon{width:2.4rem;height:2.4rem} .dim{opacity:.45}
     @media(min-width:960px){.page{max-width:1120px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem;padding-bottom:2rem} .big.long{font-size:1.35rem}}`,
 })
 export class HomePage {

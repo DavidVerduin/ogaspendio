@@ -23,5 +23,5 @@ import { Topbar } from '../ui/topbar';
 })
 export class SettingsPage {
   readonly data = inject(Data); readonly look = inject(Look); readonly s = inject(Session); readonly themes = THEMES;
-  readonly links = computed(() => [{ url: '/cuenta', name: 'Mi cuenta', icon: 'user' }, ...(this.s.user()?.role === 'admin' ? [{ url: '/admin', name: 'Administración', icon: 'shield' }] : [])]);
+  readonly links = computed(() => [{ url: '/categorias', name: 'Categorías', icon: 'shapes' }, { url: '/cuenta', name: 'Mi cuenta', icon: 'user' }, ...(this.s.user()?.role === 'admin' ? [{ url: '/admin', name: 'Administración', icon: 'shield' }] : [])]);
 }

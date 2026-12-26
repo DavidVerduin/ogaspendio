@@ -37,3 +37,6 @@ Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles 
 
 ## Resumen
 Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. «Saldo hoy» no cuenta lo apuntado con fecha futura.
+
+## Lista y categorías
+La búsqueda mira nota, categoría, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Una categoría con movimientos se archiva: deja de salir al apuntar y sus movimientos la conservan.

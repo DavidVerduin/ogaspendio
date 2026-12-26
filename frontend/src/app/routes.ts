@@ -11,6 +11,10 @@ export const routes: Routes = [
     { path: 'movimiento/:id', title: T('Modificar'), loadComponent: () => import('./pages/entry.page').then((m) => m.EntryPage) },
     { path: '', loadComponent: () => import('./ui/shell').then((m) => m.Shell), children: [
       { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
+      { path: 'movimientos', title: T('Movimientos'), loadComponent: () => import('./pages/moves.page').then((m) => m.MovesPage) },
+      { path: 'categorias', title: T('Categorías'), loadComponent: () => import('./pages/categories.page').then((m) => m.CategoriesPage) },
+      { path: 'categorias/nueva/:kind', title: T('Nueva categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
+      { path: 'categorias/:id', title: T('Categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
       { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
       { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
       { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
