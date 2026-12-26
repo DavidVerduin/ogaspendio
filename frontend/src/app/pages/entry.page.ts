@@ -19,18 +19,18 @@ const ACCOUNT = 'ogaspendio.cuenta';
   selector: 'page-entry', imports: [Keypad, Icon, CatIcon], changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'close()' },
   template: `@if (ready()) { <main [class]="type()"><header><button class="btn ghost icon" type="button" (click)="close()" aria-label="Cerrar"><ui-icon name="close"/></button>
-      <h1 class="sr">{{ id() ? 'Modificar' : 'Apuntar' }} {{ type() === 'income' ? 'ingreso' : 'gasto' }}</h1>
-      <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" [attr.aria-checked]="type() === 'expense'" (click)="setType('expense')">Gasto</button><button type="button" role="radio" [attr.aria-checked]="type() === 'income'" (click)="setType('income')">Ingreso</button></div>
+      <h1 class="sr">{{ id() ? 'Modificar' : 'Apuntar' }} {{ names[type()] }}</h1>
+      <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" [attr.aria-checked]="type() === 'expense'" (click)="setType('expense')">Gasto</button><button type="button" role="radio" [attr.aria-checked]="type() === 'income'" (click)="setType('income')">Ingreso</button><button type="button" role="radio" [attr.aria-checked]="type() === 'transfer'" (click)="setType('transfer')"><span class="sr">Transferencia</span><span aria-hidden="true">Traspaso</span></button></div>
       @if (id()) { <button class="btn ghost icon" type="button" (click)="remove()" aria-label="Borrar"><ui-icon name="trash"/></button> } @else { <span class="btn icon ghost" aria-hidden="true"></span> }</header>
     <section class="left"><output class="amount num" [class.empty]="!expr()" [class.ask]="ask()" aria-live="polite" aria-label="Importe"><span>{{ expr() || '0' }}@if (!op()) { <small>€</small> }</span>@if (op()) { <small>= {{ cents() === null ? 'no válido' : euros(cents()!) }}</small> }</output>
       <div class="opts"><label><span class="sr">Fecha</span><input type="date" [value]="date()" (change)="setDate($any($event.target).value)" aria-label="Fecha"></label>
-        <label><span class="sr">Cuenta</span><select (change)="account.set($any($event.target).value); usage.field('cuenta')" aria-label="Cuenta">@for (a of accounts(); track a.id) { <option [value]="a.id" [selected]="a.id === account()">{{ a.name }}</option> }</select></label>
+        <label><span class="sr">Cuenta</span><select [class.full]="type() === 'transfer'" (change)="account.set($any($event.target).value); usage.field('cuenta')" [attr.aria-label]="type() === 'transfer' ? 'Desde la cuenta' : 'Cuenta'">@for (a of accounts(); track a.id) { <option [value]="a.id" [selected]="a.id === account()">{{ a.name }}</option> }</select></label>
         <input class="note" [value]="note()" (input)="note.set($any($event.target).value)" (change)="noted()" maxlength="300" placeholder="Añadir nota" aria-label="Nota" enterkeyhint="done" (keydown.enter)="$any($event.target).blur()"></div></section>
-    <section class="cats" aria-label="Categorías">@for (c of categories(); track c.id) { <button type="button" [attr.aria-pressed]="category() === c.id" (click)="pick(c.id)"><cat-icon [icon]="c.icon" [color]="c.color"/><span>{{ c.name }}</span></button> }
+    <section class="cats" [attr.aria-label]="type() === 'transfer' ? 'Cuenta de destino' : 'Categorías'">@if (type() === 'transfer') { <p class="to">¿A qué cuenta va?</p>@for (a of targets(); track a.id) { <button type="button" [attr.aria-pressed]="to() === a.id" (click)="aim(a.id)"><cat-icon [icon]="a.icon" [color]="a.color"/><span>{{ a.name }}</span></button> } @empty { @if (data.ready()) { <p class="to">Necesitas otra cuenta. Se crean en «Cuentas».</p> } } } @else { @for (c of categories(); track c.id) { <button type="button" [attr.aria-pressed]="category() === c.id" (click)="pick(c.id)"><cat-icon [icon]="c.icon" [color]="c.color"/><span>{{ c.name }}</span></button> } }
       @if (!data.ready()) { <div class="wait" role="status">@if (data.state() === 'ok' || data.state() === 'busy') { <p>Preparando tus categorías…</p> } @else { <p>La primera vez hace falta conexión para preparar tus categorías.</p><button class="btn" type="button" (click)="data.sync()">Reintentar</button> }</div> }</section>
-    <section class="pad"><ui-keypad (key)="key($event)" (enter)="save()"/>@if (id() || category()) { <button class="btn primary save" type="button" (click)="usage.tap('guardar'); save()">{{ id() ? 'Guardar cambios' : 'Guardar' }}</button> }</section></main> }`,
-  styles: `main{--tone:var(--out);height:100dvh;display:grid;grid-template-rows:auto auto minmax(96px,1fr) auto;gap:.5rem;padding:calc(.4rem + env(safe-area-inset-top)) .8rem calc(.7rem + env(safe-area-inset-bottom));max-width:560px;margin:auto} main.income{--tone:var(--in)}
-    header{display:flex;justify-content:space-between;align-items:center} .seg{display:flex;background:var(--raised);border-radius:99px;padding:4px} .seg button{border:0;background:none;border-radius:99px;min-height:40px;padding:0 1.2rem;font-weight:600;color:var(--muted)} .seg [aria-checked=true]{background:var(--surface);color:var(--tone);box-shadow:var(--shadow)}
+    <section class="pad"><ui-keypad (key)="key($event)" (enter)="save()"/>@if (id() || category() || to()) { <button class="btn primary save" type="button" (click)="usage.tap('guardar'); save()">{{ id() ? 'Guardar cambios' : 'Guardar' }}</button> }</section></main> }`,
+  styles: `main{--tone:var(--out);height:100dvh;display:grid;grid-template-rows:auto auto minmax(96px,1fr) auto;gap:.5rem;padding:calc(.4rem + env(safe-area-inset-top)) .8rem calc(.7rem + env(safe-area-inset-bottom));max-width:560px;margin:auto} main.income{--tone:var(--in)} main.transfer{--tone:var(--accent)} .to{grid-column:1/-1;font-weight:600;padding:.2rem .3rem}
+    header{display:flex;justify-content:space-between;align-items:center} .seg{display:flex;background:var(--raised);border-radius:99px;padding:4px} .seg button{border:0;background:none;border-radius:99px;min-height:40px;padding:0 clamp(.7rem,3.4vw,1.2rem);font-weight:600;color:var(--muted)} .seg [aria-checked=true]{background:var(--surface);color:var(--tone);box-shadow:var(--shadow)}
     .left{display:grid;gap:.5rem} .amount{display:grid;justify-items:center;font-size:clamp(2.4rem,13vw,3.6rem);color:var(--tone);line-height:1.1;min-height:1.6em;align-content:center;overflow-wrap:anywhere;text-align:center} .amount small{font-size:.5em;margin-left:.15em;font-weight:600} .amount.empty{color:var(--muted)} .ask{animation:s .3s} @keyframes s{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
     .opts{display:grid;grid-template-columns:1fr 1fr;gap:.45rem} .opts input,.opts select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text);padding:0 .7rem;font-size:1rem} .note{grid-column:1/-1}
     .cats{overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:.3rem;align-content:start;overscroll-behavior:contain;padding:3px} .cats button{border:0;background:none;border-radius:16px;padding:.45rem .1rem;display:grid;justify-items:center;gap:.3rem;min-width:0;font-size:.75rem;font-weight:600;color:var(--text)} .cats button span{max-width:100%;overflow:hidden;text-overflow:ellipsis} .cats button:active,.cats [aria-pressed=true]{background:var(--raised);box-shadow:inset 0 0 0 2px var(--accent)}
@@ -41,10 +41,11 @@ const ACCOUNT = 'ogaspendio.cuenta';
 export class EntryPage implements OnInit, OnDestroy {
   readonly data = inject(Data); private readonly router = inject(Router); private readonly location = inject(Location); private readonly toast = inject(Toast); private readonly undo = inject(Undo); readonly usage = inject(Usage);
   readonly id = input<string>(); readonly kind = input<string>();
-  readonly type = signal<'expense' | 'income'>('expense'); readonly expr = signal(''); readonly category = signal<string | null>(null); readonly account = signal(''); readonly date = signal(today()); readonly note = signal(''); readonly ask = signal(false);
+  readonly type = signal<Movement['type']>('expense'); readonly expr = signal(''); readonly category = signal<string | null>(null); readonly account = signal(''); readonly date = signal(today()); readonly note = signal(''); readonly to = signal<string | null>(null); readonly names = { expense: 'gasto', income: 'ingreso', transfer: 'transferencia' }; readonly ask = signal(false);
   readonly cents = computed(() => evaluate(this.expr())); readonly op = computed(() => hasOperation(this.expr())); readonly euros = euros;
   readonly categories = computed(() => this.data.categories().filter((c) => c.kind === this.type() && (!c.archived || c.id === this.category())));
   readonly accounts = computed(() => this.data.accounts().filter((a) => !a.archived || a.id === this.account()));
+  readonly targets = computed(() => this.data.accounts().filter((a) => a.id !== this.account() && (!a.archived || a.id === this.to())));
   /** Sin esto, los campos se pintan un instante antes de tener sus datos, y lo escrito en ese hueco se perdería. */
   readonly ready = signal(false);
   private busy = false; private fresh = false; private lastNote = '';
@@ -53,32 +54,36 @@ export class EntryPage implements OnInit, OnDestroy {
   private fill() {
     const m = this.id() ? this.data.get<Movement>(this.id()!) : null;
     if (this.id() && !m) { this.toast.show('Ese movimiento ya no existe', true); this.leave(); return; }
-    if (m) { this.type.set(m.type as 'expense'); this.expr.set(toExpr(m.amount)); this.fresh = true; this.category.set(m.category); this.account.set(m.account); this.date.set(m.date); this.note.set((this.lastNote = m.note ?? '')); this.usage.start('edit', m.type); return; }
-    this.type.set(this.kind() === 'ingreso' ? 'income' : 'expense'); this.usage.start('create', this.type());
+    if (m) { this.type.set(m.type); this.to.set(m.toAccount ?? null); this.expr.set(toExpr(m.amount)); this.fresh = true; this.category.set(m.category); this.account.set(m.account); this.date.set(m.date); this.note.set((this.lastNote = m.note ?? '')); this.usage.start('edit', m.type); return; }
+    this.type.set(this.kind() === 'ingreso' ? 'income' : this.kind() === 'transferencia' ? 'transfer' : 'expense'); this.usage.start('create', this.type());
     const last = localStorage.getItem(ACCOUNT), list = this.accounts(); this.account.set((list.find((a) => a.id === last) ?? list[0])?.id ?? '');
   }
   ngOnDestroy() { this.usage.end('cancelled'); } // si ya terminó, no hace nada
   /** Solo anota que la nota se ha rellenado, corregido o vaciado. En iOS tocar una categoría no saca el foco: por eso también se llama al guardar. */
   noted() { if (this.note() !== this.lastNote) { this.lastNote = this.note(); this.usage.field('nota', !this.note().trim()); } }
-  setType(t: 'expense' | 'income') { if (t !== this.type()) { this.type.set(t); this.usage.type(t); this.category.set(null); } }
+  setType(t: Movement['type']) { if (t !== this.type()) { this.type.set(t); this.usage.type(t); this.category.set(null); this.to.set(null); } }
   setDate(v: string) { if (v) { this.date.set(v); this.usage.field('fecha'); } }
   /** Al modificar, la primera cifra sustituye al importe que había, como en una calculadora. */
   key(k: string) { this.usage.tap(/^[\d,]$/.test(k) ? 'cifra' : k === 'borrar' || k === 'vaciar' ? 'borrar' : 'calculo'); this.expr.update((e) => press(this.fresh && /^[\d,]$/.test(k) ? '' : e, k)); this.fresh = false; }
   pick(id: string) { this.noted(); this.category.set(id); this.usage.field('categoria'); if (!this.id() && this.cents()) this.save(); else if (!this.cents()) this.shake(); }
+  /** Elegir el destino guarda, igual que elegir la categoría. */
+  aim(id: string) { this.noted(); this.to.set(id); this.usage.field('destino'); if (!this.id() && this.cents()) this.save(); else if (!this.cents()) this.shake(); }
   private shake() { this.ask.set(false); setTimeout(() => this.ask.set(true)); }
 
   async save() {
     this.noted();
     const amount = this.cents(); if (!amount) return this.shake();
-    if (!this.category()) { this.toast.show('Elige una categoría'); return; }
+    const move = this.type() === 'transfer';
+    if (!move && !this.category()) { this.toast.show('Elige una categoría'); return; }
     if (!this.account()) this.account.set(this.accounts()[0]?.id ?? '');
+    if (move && (!this.to() || this.to() === this.account())) { this.toast.show('Elige otra cuenta de destino'); return; }
     if (this.busy) return; this.busy = true; // un doble toque no apunta dos veces
-    const f = { type: this.type(), amount, date: this.date(), category: this.category(), account: this.account(), note: this.note().trim() }, what = this.type() === 'income' ? 'Ingreso' : 'Gasto';
+    const f = { type: this.type(), amount, date: this.date(), category: move ? null : this.category(), account: this.account(), toAccount: move ? this.to() : null, note: this.note().trim() }, what = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' }[this.type()];
     const ok = await this.toast.try(async () => { const r = await this.data.run([this.id() ? { do: 'edit', id: this.id()!, changes: this.note().trim() || this.data.get(this.id()!)?.note ? f : { ...f, note: this.data.get(this.id()!)?.note ?? null } } : { do: 'create', entity: 'movement', fields: { ...f, at: Date.now() } }]); return { saved: Boolean(r), group: r?.group ?? null, id: this.id() ?? r?.created[0] }; });
     this.busy = false;
     if (!ok) return;
     localStorage.setItem(ACCOUNT, this.account()); this.usage.end('saved', ok.id, ok.group);
-    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} guardado${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}`);
+    if (ok.saved) this.undo.done(`${what} de ${euros(amount)} ${move ? 'guardada' : 'guardado'}${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}`);
     this.leave();
   }
   async remove() { if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: this.id()! }]); return true; })) { this.usage.end('deleted', this.id()); this.undo.done('Borrado'); this.leave(); } }
