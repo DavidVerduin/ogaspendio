@@ -46,3 +46,6 @@ Al abrirla por https, el navegador guarda la aplicación entera y desde entonces
 
 ## Histórico
 Se lee y se deshace por grupos: una importación de mil movimientos es una sola línea. Junta lo del servidor con lo del dispositivo y dice desde dónde se hizo cada cambio. Si se deshace algo que otro cambió después, se enseñan los dos valores y se pregunta.
+
+## Importar y exportar
+Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Antes de aplicar nada enseña cuántos movimientos, categorías y cuentas creará. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
