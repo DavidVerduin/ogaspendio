@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink, Router, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Pwa } from '../core/pwa';
 import { Undo } from '../core/undo';
 import { Icon } from './icon';
 import { SyncBadge } from './sync-badge';
@@ -8,11 +9,12 @@ import { SyncBadge } from './sync-badge';
 @Component({
   selector: 'ui-shell', imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, SyncBadge], changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown)': 'key($event)' },
-  template: `<div class="body"><router-outlet/></div>
+  template: `<div class="body">@if (pwa.waiting()) { <p class="new" role="status"><span>Hay una versión nueva</span><button class="btn" type="button" (click)="pwa.update()">Actualizar</button></p> }<router-outlet/></div>
     <nav aria-label="Principal"><a class="brand" routerLink="/"><img src="favicon.svg" alt="" width="36" height="36"><b class="num">Ogaspendio</b></a>
       @for (l of links; track l.url) { <a class="tab" [routerLink]="l.url" routerLinkActive="on" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: l.url === '/' }"><ui-icon [name]="l.icon"/><span>{{ l.name }}</span></a> }
       <div class="foot"><sync-badge/></div></nav>`,
   styles: `:host{display:block;min-height:100dvh} .body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+    .new{display:flex;align-items:center;justify-content:space-between;gap:1rem;max-width:720px;margin:0 auto;padding:calc(.5rem + env(safe-area-inset-top)) 1rem .5rem;font-weight:600}
     nav{position:fixed;inset:auto 0 0;z-index:5;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom))} .brand,.foot{display:none}
     .tab{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;min-height:56px;border-radius:14px;color:var(--muted);text-decoration:none;font-size:.78rem;font-weight:600} .tab.on{color:var(--accent);background:var(--raised)}
     @media(min-width:960px){:host{display:grid;grid-template-columns:232px 1fr}.body{grid-column:2;padding:0}
@@ -21,7 +23,7 @@ import { SyncBadge } from './sync-badge';
       .tab{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:.8rem;min-height:48px;padding:0 .9rem;font-size:1rem}}`,
 })
 export class Shell {
-  private readonly undo = inject(Undo); private readonly router = inject(Router);
+  readonly pwa = inject(Pwa); private readonly undo = inject(Undo); private readonly router = inject(Router);
   readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/movimientos', name: 'Movimientos', icon: 'list' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
   /** Atajos: Ctrl+Z y Ctrl+Mayús+Z para deshacer y rehacer; «g» e «i» para apuntar gasto e ingreso. */
   key(e: KeyboardEvent): void {

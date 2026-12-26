@@ -6,6 +6,7 @@
     "ng": "ng",
     "start": "ng serve",
     "build": "ng build --configuration production --define APP_VERSION=\"'$(date +%Y.%m.%d)'\"",
+    "postbuild": "node scripts/sw.mjs",
     "e2e": "playwright test --trace off"
   },
   "dependencies": {

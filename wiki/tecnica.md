@@ -40,3 +40,6 @@ Los totales, el saldo y los porcentajes se calculan al momento a partir de los m
 
 ## Lista y categorías
 La búsqueda mira nota, categoría, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Una categoría con movimientos se archiva: deja de salir al apuntar y sus movimientos la conservan.
+
+## Instalación y uso sin red
+Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte.

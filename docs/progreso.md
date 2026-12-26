@@ -11,7 +11,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T06 | Apuntar gastos e ingresos en tres toques | Fusionada |
 | T16 | Registro de la medición de uso | Fusionada |
 | T07 | Inicio con dónut, saldo y periodos | Fusionada |
-| T08 | Lista con búsqueda y edición de categorías | En revisión |
+| T08 | Lista con búsqueda y edición de categorías | Fusionada |
+| T09 | Instalar y abrir sin conexión | En revisión |
 
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.
