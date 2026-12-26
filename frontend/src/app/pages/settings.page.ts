@@ -28,5 +28,5 @@ import { Topbar } from '../ui/topbar';
 })
 export class SettingsPage {
   readonly data = inject(Data); readonly look = inject(Look); readonly pwa = inject(Pwa); readonly s = inject(Session); readonly themes = THEMES;
-  readonly links = computed(() => [{ url: '/cuentas', name: 'Cuentas', icon: 'wallet' }, { url: '/categorias', name: 'Categorías', icon: 'shapes' }, { url: '/recurrentes', name: 'Gastos recurrentes', icon: 'repeat' }, { url: '/historico', name: 'Histórico de cambios', icon: 'history' }, { url: '/datos', name: 'Importar y exportar', icon: 'exchange' }, { url: '/cuenta', name: 'Mi cuenta', icon: 'user' }, ...(this.s.user()?.role === 'admin' ? [{ url: '/admin', name: 'Administración', icon: 'shield' }] : [])]);
+  readonly links = computed(() => [{ url: '/cuentas', name: 'Cuentas', icon: 'wallet' }, { url: '/categorias', name: 'Categorías', icon: 'shapes' }, { url: '/recurrentes', name: 'Gastos recurrentes', icon: 'repeat' }, { url: '/presupuestos', name: 'Presupuestos', icon: 'gauge' }, { url: '/historico', name: 'Histórico de cambios', icon: 'history' }, { url: '/datos', name: 'Importar y exportar', icon: 'exchange' }, { url: '/cuenta', name: 'Mi cuenta', icon: 'user' }, ...(this.s.user()?.role === 'admin' ? [{ url: '/admin', name: 'Administración', icon: 'shield' }] : [])]);
 }

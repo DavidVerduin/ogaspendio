@@ -16,7 +16,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T10 | Histórico y avisos de fusión | Fusionada |
 | T11 | Importar de Monefy y exportar | Fusionada |
 | T12 | Cuentas y transferencias | Fusionada |
-| T13 | Gastos recurrentes | En revisión |
+| T13 | Gastos recurrentes | Fusionada |
+| T14 | Presupuestos por categoría | En revisión |
 
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.
