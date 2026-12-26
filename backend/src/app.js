@@ -4,6 +4,7 @@ import express from 'express';
 import { createAdminRouter } from './admin.js';
 import { createAuth } from './auth.js';
 import { fail } from './lib/util.js';
+import { createSync } from './sync.js';
 
 const VERSION = JSON.parse(fs.readFileSync(new URL('../package.json', import.meta.url))).version;
 const CSP = Object.entries({
@@ -32,14 +33,17 @@ export function createApp({ db, config, log = console }) {
     if (!['GET', 'HEAD'].includes(req.method) && !sameOrigin(req)) fail(403, 'Origen no permitido');
     next();
   });
-  app.use(express.json({ limit: '256kb' }));
+  const auth = createAuth(db, config);
+  // Una importación viaja como un solo grupo: la sincronización admite cuerpos grandes; el resto, no.
+  const small = express.json({ limit: '256kb' }), large = express.json({ limit: '20mb' });
+  app.use((req, res, next) => (req.path === '/api/sync' ? auth.requireUser(req, res, () => large(req, res, next)) : small(req, res, next)));
   app.use((req, _res, next) => { if (!req.body || typeof req.body !== 'object') req.body = {}; next(); });
 
-  const auth = createAuth(db, config);
   app.get('/api/health', (_req, res) => { db.get('SELECT 1'); res.json({ status: 'ok', version: VERSION }); });
   app.use('/api/auth', auth.router);
   app.use('/api', auth.requireUser);
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, auth }));
+  app.use('/api', createSync({ db }));
   app.use('/api', () => fail(404, 'No existe'));
 
   if (fs.existsSync(config.staticDir)) {

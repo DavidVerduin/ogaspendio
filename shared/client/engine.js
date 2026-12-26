@@ -200,6 +200,13 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
     /** Borra los datos de este dispositivo. */
     async destroy() { channel?.close(); db.close(); await req(idb.deleteDatabase(name)); },
     close() { channel?.close(); db.close(); },
+    /** Quita de la lista un grupo que el servidor rechazó. @param {string} group */
+    async dismiss(group) {
+      await db.tx(['meta'], 'readwrite', async (s) => setMeta(s, 'rejected', (await meta(s, 'rejected', [])).filter((/** @type {any} */ x) => x.group !== group)));
+      await changed([]);
+    },
+    /** @returns {Promise<{ group: string, error: string, ops: Op[] }[]>} */
+    problems: () => db.tx(['meta'], 'readonly', (s) => meta(s, 'rejected', [])),
     /** Uso interno de la sincronización. */
     internals: { db, ALL, meta, setMeta, changed, now },
   };

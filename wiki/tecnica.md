@@ -15,3 +15,11 @@ Todo cambio es una operación con su inversa. Un dato se obtiene aplicando sus o
 
 ## Datos en el dispositivo
 La pantalla lee y escribe en el propio dispositivo (IndexedDB) y nunca espera a la red. El dato, su operación, la cola de envío y la pila de deshacer se guardan en una sola transacción: si la aplicación se cierra a mitad, queda todo o nada. Un test corta el guardado en cada uno de sus pasos para comprobarlo.
+
+## Sincronización
+Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los demás desde la última vez. Un grupo de cambios entra entero o no entra.
+
+- **Respuesta perdida:** se reenvía y el servidor reconoce lo repetido.
+- **Cambio rechazado:** se retira del dispositivo, junto a lo que dependía de él, y se avisa. El resto sigue.
+- **Hora mal puesta:** el dispositivo corrige sus marcas antes de enviar.
+- **Comprobación:** tres dispositivos con cortes, respuestas perdidas y envíos repetidos al azar contra el servidor real.
