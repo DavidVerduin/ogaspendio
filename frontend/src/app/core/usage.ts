@@ -66,6 +66,7 @@ export class Usage {
   private async send(items: unknown[]) {
     if (!this.on()) { this.queue.clear(); return false; }
     const r = await fetch('/api/usage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }), signal: AbortSignal.timeout(20_000) });
+    await r.text(); // sin leer la respuesta, el navegador deja la conexión abierta
     return r.ok || r.status === 400; // 400: no lo admitirá nunca, no tiene sentido insistir
   }
 }
