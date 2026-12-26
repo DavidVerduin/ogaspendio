@@ -13,7 +13,7 @@ export class SyncBadge {
   readonly d = inject(Data); private readonly router = inject(Router);
   readonly text = computed(() => {
     const n = this.d.pending(), wait = n ? `${n} ${n === 1 ? 'pendiente' : 'pendientes'}` : '';
-    switch (this.d.state()) { case 'offline': return wait ? `Sin conexión · ${wait}` : 'Sin conexión'; case 'login': return 'Entra para sincronizar'; case 'error': return wait || 'No se ha podido sincronizar'; case 'busy': return wait || 'Al día'; default: return wait || 'Al día'; }
+    switch (this.d.state()) { case 'offline': return wait ? `Sin conexión · ${wait}` : 'Sin conexión'; case 'login': return 'Entra para sincronizar'; case 'error': return wait || 'No se ha podido sincronizar'; default: return wait || (this.d.ready() ? 'Al día' : 'Preparando…'); }
   });
   readonly icon = computed(() => ({ offline: 'offline', login: 'user', error: 'alert', busy: 'sync', ok: 'cloud' })[this.d.state()]);
   tap() { if (this.d.state() === 'login') this.router.navigate(['/entrar'], { queryParams: { otra: 1 } }); else this.d.sync(); }

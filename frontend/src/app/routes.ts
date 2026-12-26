@@ -6,11 +6,15 @@ import { adminGuard, authGuard } from './core/session';
 const T = (s: string) => `${s} · Ogaspendio`;
 export const routes: Routes = [
   { path: 'entrar', title: T('Entrar'), loadComponent: () => import('./pages/auth.page').then((m) => m.AuthPage) },
-  { path: '', canActivate: [authGuard], resolve: { _: () => inject(Data).open() }, loadComponent: () => import('./ui/shell').then((m) => m.Shell), children: [
-    { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
-    { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
-    { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
-    { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
+  { path: '', canActivate: [authGuard], resolve: { _: () => inject(Data).open() }, children: [
+    { path: 'nuevo/:kind', title: T('Apuntar'), loadComponent: () => import('./pages/entry.page').then((m) => m.EntryPage) },
+    { path: 'movimiento/:id', title: T('Modificar'), loadComponent: () => import('./pages/entry.page').then((m) => m.EntryPage) },
+    { path: '', loadComponent: () => import('./ui/shell').then((m) => m.Shell), children: [
+      { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
+      { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
+      { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
+      { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
+    ] },
   ] },
   { path: '**', redirectTo: '' },
 ];

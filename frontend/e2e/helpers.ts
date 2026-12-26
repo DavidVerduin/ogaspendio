@@ -33,3 +33,13 @@ export async function device(browser: Browser, info: TestInfo, username?: string
 }
 /** Indicador de sincronización con todo enviado. */
 export const synced = (page: Page) => page.getByText('Al día', { exact: true }).filter({ visible: true }).first();
+/** Teclea un importe tocando el teclado de la pantalla. */
+export async function amount(page: Page, keys: string) {
+  const names: Record<string, string> = { ',': 'Coma', '+': 'Sumar', '−': 'Restar', '×': 'Multiplicar', '÷': 'Dividir' };
+  for (const k of keys) await page.getByRole('group', { name: 'Teclado de importes' }).getByRole('button', { name: names[k] ?? k, exact: true }).click();
+}
+/** Apunta un gasto (o ingreso) desde el inicio, con los mismos toques que una persona. */
+export async function spend(page: Page, keys: string, category: string, kind = 'gasto') {
+  await page.getByRole('link', { name: `Apuntar ${kind}` }).click(); await amount(page, keys); await page.getByRole('button', { name: category, exact: true }).click();
+  await expect(page.getByText(/ guardado$/)).toBeVisible(); await expect(page).not.toHaveURL(/nuevo/);
+}

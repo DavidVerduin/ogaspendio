@@ -23,3 +23,6 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 - **Cambio rechazado:** se retira del dispositivo, junto a lo que dependía de él, y se avisa. El resto sigue.
 - **Hora mal puesta:** el dispositivo corrige sus marcas antes de enviar.
 - **Comprobación:** tres dispositivos con cortes, respuestas perdidas y envíos repetidos al azar contra el servidor real.
+
+## Apuntar
+Importe y categoría: al tocar la categoría se guarda. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.

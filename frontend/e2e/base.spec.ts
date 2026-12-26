@@ -11,7 +11,7 @@ test('crear cuenta, salir y volver a entrar', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible(); await shot(page, info, '02-cuenta');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click(); await expect(page).toHaveURL(/entrar/);
   await page.getByLabel('Usuario').fill(u); await page.getByLabel('Contraseña').fill('password-1'); await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/'); await expect(page.getByText('15 categorías y 2 cuentas')).toBeVisible();
+  await expect(page).toHaveURL('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
 });
 
 test('cambiar la contraseña desde la cuenta', async ({ browser }, info) => {
@@ -31,7 +31,7 @@ test('administración: solo para el administrador', async ({ browser }, info) =>
 });
 
 test('si la sesión caduca se sigue dentro y se puede volver a entrar', async ({ browser }, info) => {
-  const { page, ctx } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('15 categorías')).toBeVisible(); await ctx.clearCookies(); await page.reload();
-  await expect(page.getByText('15 categorías')).toBeVisible(); await page.getByRole('button', { name: /Entra para sincronizar/ }).filter({ visible: true }).first().click();
+  const { page, ctx } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await ctx.clearCookies(); await page.reload();
+  await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.getByRole('button', { name: /Entra para sincronizar/ }).filter({ visible: true }).first().click();
   await page.getByLabel('Contraseña').fill('password-1'); await page.getByRole('button', { name: 'Entrar' }).click(); await expect(synced(page)).toBeVisible();
 });

@@ -1,0 +1,36 @@
+import { inject, Injectable } from '@angular/core';
+import { euros } from '@shared/src/format.js';
+import { Data } from './data';
+import { Toast } from './toast';
+
+const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema' };
+export const fieldName = (f: string) => FIELDS[f] ?? f;
+
+/** Deshacer y rehacer con su aviso. Si pisaría un cambio posterior, enseña los dos valores y pregunta. */
+@Injectable({ providedIn: 'root' })
+export class Undo {
+  private readonly data = inject(Data); private readonly toast = inject(Toast);
+  /** Aviso tras un cambio, con el botón para deshacerlo. */
+  done(text: string) { this.toast.show(text, false, { name: 'Deshacer', run: () => this.undo() }); }
+  undo() { return this.step('undo', 'Deshecho', { name: 'Rehacer', run: () => this.redo() }); }
+  redo() { return this.step('redo', 'Rehecho', { name: 'Deshacer', run: () => this.undo() }); }
+  private step(what: 'undo' | 'redo', text: string, action: { name: string; run: () => void }) {
+    return this.toast.try(async () => {
+      let r = await this.data[what]();
+      if (!r.done && r.clash.length && confirm(this.question(r.clash))) r = await this.data[what](true);
+      if (r.done) this.toast.show(text, false, action); else if (!r.clash.length) this.toast.show('No hay nada más');
+    });
+  }
+  question(clash: { field: string; current: any; target: any }[]) {
+    return `Esto se cambió después:\n${clash.map((c) => `• ${fieldName(c.field)}: ahora ${this.value(c.field, c.current)}, quedaría ${this.value(c.field, c.target)}`).join('\n')}\n¿Deshacer de todas formas?`;
+  }
+  value(field: string, v: any): string {
+    if (v === null || v === undefined || v === '') return '(vacío)';
+    if (field === 'amount' || field === 'initial') return euros(v);
+    if (field === 'category' || field === 'account' || field === 'toAccount') return this.data.get(v)?.name ?? '(borrada)';
+    if (field === 'date') return v.split('-').reverse().join('/');
+    if (typeof v === 'boolean') return v ? 'sí' : 'no';
+    if (field === 'type' || field === 'kind') return ({ expense: 'gasto', income: 'ingreso', transfer: 'transferencia' } as Record<string, string>)[v] ?? v;
+    return String(v);
+  }
+}
