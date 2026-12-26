@@ -13,7 +13,8 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T07 | Inicio con dónut, saldo y periodos | Fusionada |
 | T08 | Lista con búsqueda y edición de categorías | Fusionada |
 | T09 | Instalar y abrir sin conexión | Fusionada |
-| T10 | Histórico y avisos de fusión | En revisión |
+| T10 | Histórico y avisos de fusión | Fusionada |
+| T11 | Importar de Monefy y exportar | En revisión |
 
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.

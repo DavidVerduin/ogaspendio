@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fc from 'fast-check';
+import { parseCsv, plainText, safeText, separatorOf, toCsv } from '../src/csv.js';
+import { centsOf, dateOf, dayFirstOf, decimalOf, exportCsv, planImport } from '../src/exchange.js';
+import { applyOp, createOp, validateOp } from '../src/ops.js';
+import { stampOf } from '../src/hlc.js';
+
+const CATS = [{ id: 'cat-casa', name: 'Casa', kind: 'expense' }, { id: 'cat-nomina', name: 'Nómina', kind: 'income' }], ACCS = [{ id: 'cuenta-efectivo', name: 'Efectivo' }];
+const ctx = (x = {}) => ({ categories: CATS, accounts: ACCS, state: () => null, ...x }), valid = (changes) => { for (const c of changes) if (c.do === 'create') assert.equal(validateOp(createOp(c.entity, c.id, c.fields, { id: 'oper-1', group: 'grup-1', stamp: stampOf(1, 0, 'aparato1') })), null, JSON.stringify(c)); };
+const MONEFY = `date,account,category,amount,currency,converted amount,currency,description
+26/12/2026,Efectivo,Casa,"-1,234.56",EUR,"-1,234.56",EUR,"alquiler, diciembre"
+25/12/2026,Banco,Nómina,2000,EUR,2000,EUR,
+24/12/2026,Banco,To 'Efectivo',-50,EUR,-50,EUR,
+24/12/2026,Efectivo,From 'Banco',50,EUR,50,EUR,
+01/12/2026,Banco,Initial balance 'Banco',100.5,EUR,100.5,EUR,
+23/12/2026,Efectivo,Food,-3.5,EUR,-3.5,EUR,pan
+23/12/2026,Efectivo,Food,-3.5,EUR,-3.5,EUR,pan
+`;
+test('CSV: separadores, comillas, saltos de línea y BOM', () => {
+  assert.equal(separatorOf('a;b;"c,d,e,f"'), ';'); assert.deepEqual(parseCsv('\uFEFFa,b\r\n"x, ""y""\nz", 2 \n\n,\n'), [['a', 'b'], ['x, "y"\nz', '2']]); assert.deepEqual(parseCsv('a\tb'), [['a', 'b']]); assert.deepEqual(parseCsv('a|b;c', ';'), [['a|b', 'c']]);
+  const cell = fc.string().map((s) => s.trim()).filter((s) => s !== ''); fc.assert(fc.property(fc.array(fc.array(cell, { minLength: 2, maxLength: 4 }), { minLength: 1 }), (rows) => assert.deepEqual(parseCsv(toCsv(rows), ';'), rows.map((r) => r.map((x) => x.replace(/^\uFEFF/, (m) => m))))));
+});
+test('una nota no se convierte en fórmula, y al volver es la misma', () => { assert.equal(safeText('=1+1'), "'=1+1"); assert.equal(safeText('pan'), 'pan'); fc.assert(fc.property(fc.string(), (s) => assert.equal(plainText(safeText(s)), s))); });
+test('importes con coma o punto', () => {
+  assert.equal(decimalOf(['1.234,56', '3']), ','); assert.equal(decimalOf(['1,234.56']), '.'); assert.equal(decimalOf(['1.234']), ','); assert.equal(decimalOf(['1,234']), '.'); assert.equal(decimalOf(['5']), '.');
+  for (const [v, d, r] of [['1.234,56', ',', 123456], ['-1,234.5', '.', -123450], ['−3 €', ',', -300], ['12', '.', 1200], ['0,07', ',', 7], ['1,5000', ',', 150], ['x', '.', null], ['', '.', null], ['1.2.3', '.', null]]) assert.equal(centsOf(v, d), r, v);
+});
+test('fechas: el fichero dice si va antes el día o el mes', () => {
+  assert.equal(dayFirstOf(['01/02/2026', '26/12/2026']), true); assert.equal(dayFirstOf(['01/02/2026', '12/26/2026']), false); assert.equal(dayFirstOf(['01/02/2026']), null); assert.equal(dayFirstOf(['2026-01-02']), true); assert.equal(dateOf('1/2/26', true), '2026-02-01'); assert.equal(dateOf('12/26/2026', false), '2026-12-26'); assert.equal(dateOf('2026-12-26T10:00', true), '2026-12-26'); assert.equal(dateOf('31/02/2026', true), null); assert.equal(dateOf('ayer', true), null);
+});
+test('un CSV como el de Monefy: gastos, ingresos, transferencias y saldo inicial', () => {
+  const p = planImport(MONEFY, ctx()); valid(p.changes); assert.equal(p.count, 5); assert.equal(p.newAccounts, 1); assert.equal(p.newCategories, 1); assert.deepEqual(p.problems, []); assert.equal(p.from, '2026-12-23'); assert.equal(p.to, '2026-12-26'); assert.equal(p.expense, 124156); assert.equal(p.income, 200000); assert.deepEqual(p.currencies, ['EUR']); assert.equal(p.ambiguous, false);
+  const by = (e) => p.changes.filter((c) => c.entity === e).map((c) => c.fields), bank = p.changes.find((c) => c.entity === 'account'); assert.equal(bank.fields.name, 'Banco'); assert.equal(bank.fields.initial, 10050); assert.equal(by('category')[0].name, 'Food'); assert.equal(by('category')[0].icon, 'shopping-cart');
+  const [rent, pay, move, a, b] = by('movement'); assert.deepEqual([rent.type, rent.amount, rent.category, rent.note], ['expense', 123456, 'cat-casa', 'alquiler, diciembre']); assert.deepEqual([pay.type, pay.category, pay.account], ['income', 'cat-nomina', bank.id]); assert.deepEqual([move.type, move.amount, move.account, move.toAccount, move.category], ['transfer', 5000, bank.id, 'cuenta-efectivo', null]); assert.deepEqual({ ...a, at: 0 }, { ...b, at: 0 }, 'dos gastos iguales son dos gastos'); assert.equal(new Set(p.changes.map((c) => c.id)).size, p.changes.length);
+});
+test('repetir la importación no duplica, y lo deshecho se recupera', () => {
+  const ids = new Set(planImport(MONEFY, ctx()).changes.map((c) => c.id)); const again = planImport(MONEFY, ctx({ state: (id) => (ids.has(id) ? 'alive' : null) })); assert.equal(again.changes.length, 0); assert.equal(again.already, 5); const undone = planImport(MONEFY, ctx({ state: (id) => (ids.has(id) ? 'deleted' : null) })); assert.equal(undone.count, 5); assert.ok(undone.changes.every((c) => c.do === 'restore'));
+});
+test('filas con errores se cuentan y no se importan; un fichero ajeno se rechaza', () => {
+  const p = planImport('fecha;categoría;importe;moneda\n99/99/2026;Casa;1;USD\n01/02/2026;Casa;x;eur\n01/02/2026;Casa;0;\n01/02/2026;;-5;\n01/02/2026;;5;', ctx({ categories: [] })); assert.deepEqual(p.problems.map((x) => x.line), [2, 3, 4]); assert.equal(p.count, 2); assert.equal(p.ambiguous, true); assert.deepEqual(p.changes.filter((c) => c.entity === 'category').map((c) => c.fields.name), ['Otros', 'Otros ingresos']); valid(p.changes);
+  assert.equal(planImport('fecha;categoría;importe\n01/02/2026;Casa;-1', ctx({ dayFirst: false })).from, '2026-01-02'); assert.throws(() => planImport('nombre,edad\nAna,3', ctx()), /falta la columna «fecha», «importe», «categoria»/); assert.throws(() => planImport('', ctx()), /No parece/); assert.equal(planImport('fecha;tipo;cuenta;cuenta destino;categoría;importe\n2026-01-01;transferencia;Efectivo;efectivo;;-5', ctx()).problems[0].error, 'Transferencia a la misma cuenta');
+});
+test('exportar e importar deja exactamente lo mismo', () => {
+  const accs = [...ACCS, { id: 'cuenta-dos', name: '=Rara; "sí"' }], note = fc.string({ maxLength: 40 }).map((s) => s.trim().replace(/\r/g, '')); const mv = fc.record({ id: fc.uuid(), type: fc.constantFrom('expense', 'income', 'transfer'), amount: fc.integer({ min: 1, max: 1e8 }), date: fc.constantFrom('2026-01-31', '2025-12-01'), note });
+  fc.assert(fc.property(fc.uniqueArray(mv, { selector: (m) => m.id, minLength: 1, maxLength: 20 }), (l) => {
+    const list = l.map((m, at) => ({ ...m, at, account: 'cuenta-efectivo', toAccount: m.type === 'transfer' ? 'cuenta-dos' : null, category: { expense: 'cat-casa', income: 'cat-nomina', transfer: null }[m.type] })), p = planImport(exportCsv(list, { categories: CATS, accounts: accs }), ctx({ accounts: accs })); assert.deepEqual(p.problems, []); valid(p.changes);
+    const back = new Map(p.changes.map((c) => [c.id, c.fields])); for (const { id, at, ...m } of list) assert.deepEqual({ ...back.get(id), at: 0 }, { ...m, at: 0 }); assert.equal(p.changes.length, list.length);
+  }), { numRuns: 300 }); assert.ok(applyOp);
+});
