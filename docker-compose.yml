@@ -1,0 +1,23 @@
+# Arranque sin configuración: `docker compose up` (puerto 4400).
+# El CI publica la imagen en GHCR en cada push a main y Watchtower (de media-server) la actualiza.
+# OGA_IMAGE permite fijar otra imagen (p. ej. `ogaspendio:dev`, construida en local desde una rama).
+services:
+  ogaspendio:
+    image: ${OGA_IMAGE:-ghcr.io/davidverduin/ogaspendio:latest}
+    build: .
+    container_name: ${OGA_NAME:-ogaspendio}
+    ports: ["${OGA_PORT:-4400}:4400"]
+    environment:
+      - ADMIN_USERNAME=${OGA_ADMIN_USER:-admin}
+      - ADMIN_PASSWORD=${OGA_ADMIN_PASSWORD:-}
+      - TZ=${TZ:-Europe/Madrid}
+    volumes: ["data:/data"]
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  data:
+    name: ${OGA_VOLUME:-ogaspendio-data}
