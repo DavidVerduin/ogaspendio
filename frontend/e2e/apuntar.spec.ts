@@ -47,7 +47,7 @@ test('lo guardado sobrevive a cerrar de golpe', async ({ browser }, info) => {
 });
 
 test('todo con el teclado', async ({ browser }, info) => {
-  test.skip(info.project.name !== 'pc'); const { page } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('g'); await expect(page).toHaveURL(/nuevo\/gasto/); await page.keyboard.type('12.5*2'); await expect(page.getByText(/= 25,00/)).toBeVisible();
+  test.skip(info.project.name !== 'pc'); const { page } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('g'); await expect(page.getByRole('group', { name: 'Teclado de importes' })).toBeVisible(); await page.keyboard.type('12.5*2'); await expect(page.getByText(/= 25,00/)).toBeVisible();
   await page.getByRole('button', { name: 'Coche' }).focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('link', { name: /Coche.*−25,00/ })).toBeVisible(); await page.keyboard.press('Control+z'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('Control+Shift+Z'); await expect(page.getByRole('link', { name: /Coche/ })).toBeVisible();
   await page.keyboard.press('i'); await expect(page).toHaveURL(/ingreso/); await page.keyboard.press('Escape'); await expect(page).toHaveURL('/');
 });
