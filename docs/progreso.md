@@ -1,0 +1,9 @@
+# Progreso
+Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
+
+| Tarea | Qué | Estado |
+|---|---|---|
+| T01 | Base: usuarios, administración, Docker, CI y wiki | En revisión |
+
+## Pendiente del propietario
+- Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.

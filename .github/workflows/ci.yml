@@ -1,0 +1,50 @@
+name: ci
+on: {pull_request: {}, push: {branches: [main]}}
+concurrency: {group: "ci-${{ github.ref }}", cancel-in-progress: true}
+jobs:
+  shared:
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/test.yml@main
+    with: {working-directory: shared}
+  backend:
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/test.yml@main
+    with: {working-directory: backend}
+  scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m unittest discover -s scripts/test
+      - run: shellcheck scripts/*.sh
+      - if: github.event_name == 'pull_request'
+        env: {PR_BODY: "${{ github.event.pull_request.body }}"}
+        run: python3 scripts/wiki.py --comprobar
+  e2e:
+    runs-on: ubuntu-latest
+    container: mcr.microsoft.com/playwright:v1.66.0-noble # la misma imagen que en local: las capturas salen iguales
+    strategy: {fail-fast: false, matrix: {project: [movil, pc, webkit]}}
+    env: {HOME: /root}
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci --omit=dev --no-audit --no-fund
+        working-directory: backend
+      - run: npm ci --no-audit --no-fund && npm run build && npm run e2e -- --project ${{ matrix.project }}
+        working-directory: frontend
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with: {name: "e2e-${{ matrix.project }}", path: frontend/test-results}
+  imagen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t ogaspendio:ci . && scripts/smoke.sh ogaspendio:ci
+  listo: # único requisito de la rama protegida: resume todos los anteriores
+    if: always()
+    needs: [shared, backend, scripts, e2e, imagen]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') || contains(needs.*.result, 'skipped') }}" = false
+  docker:
+    if: github.ref == 'refs/heads/main'
+    permissions: {contents: read, packages: write}
+    needs: listo
+    uses: DavidVerduin/ecosystem-workflows/.github/workflows/docker-build.yml@main
+    with: {image-name: ogaspendio, push: true}

@@ -1,0 +1,33 @@
+import AxeBuilder from '@axe-core/playwright';
+import { Browser, expect, Page, TestInfo } from '@playwright/test';
+
+let n = 0;
+export const uniq = (p: string) => `${p}${Date.now().toString(36)}${process.pid.toString(36)}${n++}`;
+
+/** Captura para revisar y para el PR. Comprueba además que nada se sale por los lados y que no hay fallos de accesibilidad. */
+export async function shot(page: Page, info: TestInfo, name: string) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), `desbordamiento horizontal en ${name}`).toBeLessThanOrEqual(0);
+  await page.screenshot({ path: `test-results/shots/${name}-${info.project.name}.png` });
+  await a11y(page, name);
+}
+export async function a11y(page: Page, name = '') {
+  const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((x) => `${x.target} ${x.any[0]?.message ?? ''}`).join(' | ')}`), `accesibilidad en ${name}`).toEqual([]);
+}
+/** Usuario nuevo con su propio navegador. `errors` recoge los fallos de consola. */
+export async function newUser(browser: Browser, info: TestInfo, name = 'Oga') {
+  const username = uniq(name.toLowerCase()), d = await device(browser, info);
+  const r = await d.ctx.request.post('/api/auth/register', { data: { username, displayName: name, password: 'password-1' } });
+  expect(r.status()).toBe(201);
+  return { ...d, username };
+}
+/** Otro dispositivo. Con `username`, ya con la sesión abierta. */
+export async function device(browser: Browser, info: TestInfo, username?: string) {
+  const u = info.project.use;
+  const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile, locale: u.locale, timezoneId: u.timezoneId });
+  if (username) expect((await ctx.request.post('/api/auth/login', { data: { username, password: 'password-1' } })).ok()).toBe(true);
+  const page = await ctx.newPage(), errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|ERR_INTERNET_DISCONNECTED|WebKit encountered an internal error/.test(m.text())) errors.push(m.text()); });
+  return { ctx, page, errors, api: ctx.request };
+}

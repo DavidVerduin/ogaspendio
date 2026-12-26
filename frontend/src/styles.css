@@ -1,0 +1,26 @@
+@import '@fontsource-variable/figtree';
+@import '@fontsource-variable/bricolage-grotesque';
+
+/* Los colores salen de la paleta elegida (core/themes.ts). Estos son los de fábrica, para el primer pintado. */
+:root{--bg:#f2f6f4;--surface:#ffffff;--raised:#e4ece8;--line:#c3d1ca;--text:#15231e;--muted:#4c5f57;--accent:#1f6f5c;--accent-ink:#ffffff;--out:#b3391f;--in:#1a6b3c;--warn:#855400;
+  --r:18px;--shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06);--body:'Figtree Variable',system-ui,sans-serif;--display:'Bricolage Grotesque Variable','Figtree Variable',system-ui,sans-serif}
+*{box-sizing:border-box;margin:0}
+html{background:var(--bg);color:var(--text);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{min-height:100dvh;overscroll-behavior-y:contain}
+h1,h2,h3,.num{font-family:var(--display);line-height:1.15;font-weight:700;letter-spacing:-.01em} h1{font-size:1.7rem} h2{font-size:1.2rem} h3{font-size:1rem}
+.num{font-variant-numeric:tabular-nums} a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit} button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:48px;padding:.6rem 1.1rem;border:1px solid var(--line);border-radius:14px;background:var(--surface);font-weight:600;text-decoration:none;color:var(--text)}
+.btn:active{transform:scale(.98)} .btn[disabled]{opacity:.55;cursor:default}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)} .btn.ghost{background:none;border-color:transparent;color:var(--accent)} .btn.danger{color:var(--out)}
+.btn.icon{width:48px;padding:0;flex:none;color:var(--text)}
+.field{display:grid;gap:.35rem} .field>span{font-size:.9rem;color:var(--muted);font-weight:500}
+.field input,.field select,.field textarea,.input{width:100%;min-height:48px;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text)}
+.panel{background:var(--surface);border-radius:var(--r);padding:1.1rem;display:grid;gap:.9rem;box-shadow:var(--shadow)}
+.page{max-width:720px;margin:0 auto;padding:.5rem 1rem 6rem;display:grid;gap:1rem;align-content:start}
+.check{display:flex;gap:.7rem;align-items:center;min-height:44px} .check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.muted{color:var(--muted)} .small{font-size:.88rem} .error{color:var(--out);font-weight:600} .grow{flex:1;min-width:0} .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .row{display:flex;gap:.7rem;align-items:center}
+.badge{font-size:.75rem;font-weight:600;background:var(--raised);border-radius:99px;padding:.1rem .55rem}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
