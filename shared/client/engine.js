@@ -173,7 +173,7 @@ export async function openEngine({ name, idb = indexedDB, now = Date.now, channe
   /** @param {'undo' | 'redo'} stack @param {boolean} [force] */
   async function step(stack, force) {
     const group = await db.tx(['meta'], 'readonly', async (s) => (await meta(s, stack, [])).at(-1) ?? null);
-    return group ? undoGroup(group, { force, stack }) : { done: false, clash: [], group: null };
+    return group ? { ...(await undoGroup(group, { force, stack })), of: group } : { done: false, clash: [], group: null, of: null };
   }
 
   return {

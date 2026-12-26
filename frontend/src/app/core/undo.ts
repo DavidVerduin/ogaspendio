@@ -2,14 +2,15 @@ import { inject, Injectable } from '@angular/core';
 import { euros } from '@shared/src/format.js';
 import { Data } from './data';
 import { Toast } from './toast';
+import { Usage } from './usage';
 
-const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema' };
+const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema', usage: 'Medición de uso' };
 export const fieldName = (f: string) => FIELDS[f] ?? f;
 
 /** Deshacer y rehacer con su aviso. Si pisaría un cambio posterior, enseña los dos valores y pregunta. */
 @Injectable({ providedIn: 'root' })
 export class Undo {
-  private readonly data = inject(Data); private readonly toast = inject(Toast);
+  private readonly data = inject(Data); private readonly toast = inject(Toast); private readonly usage = inject(Usage);
   /** Aviso tras un cambio, con el botón para deshacerlo. */
   done(text: string) { this.toast.show(text, false, { name: 'Deshacer', run: () => this.undo() }); }
   undo() { return this.step('undo', 'Deshecho', { name: 'Rehacer', run: () => this.redo() }); }
@@ -18,7 +19,7 @@ export class Undo {
     return this.toast.try(async () => {
       let r = await this.data[what]();
       if (!r.done && r.clash.length && confirm(this.question(r.clash))) r = await this.data[what](true);
-      if (r.done) this.toast.show(text, false, action); else if (!r.clash.length) this.toast.show('No hay nada más');
+      if (r.done) { if (what === 'undo') this.usage.undone(r.of); this.toast.show(text, false, action); } else if (!r.clash.length) this.toast.show('No hay nada más');
     });
   }
   question(clash: { field: string; current: any; target: any }[]) {

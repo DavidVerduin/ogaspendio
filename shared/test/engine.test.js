@@ -18,7 +18,7 @@ test('crear, editar, borrar; y al reabrir sigue todo', async () => {
 test('deshacer y rehacer en cadena; un cambio nuevo vacía lo rehacible', async () => {
   const e = await open(), id = await add(e); for (const amount of [2, 3]) await e.run([{ do: 'edit', id, changes: { amount } }]);
   assert.ok(!e.canRedo); await e.undo(); assert.equal(e.get(id).amount, 2); await e.undo(); assert.equal(e.get(id).amount, 1200); assert.equal((await e.undo()).done, true); assert.equal(e.get(id), null); assert.ok(!e.canUndo);
-  assert.deepEqual(await e.undo(), { done: false, clash: [], group: null });
+  assert.deepEqual(await e.undo(), { done: false, clash: [], group: null, of: null });
   for (const v of [1200, 2, 3]) { assert.ok(e.canRedo); await e.redo(); assert.equal(e.get(id).amount, v); } assert.ok(!e.canRedo); assert.equal((await e.redo()).done, false);
   await e.undo(); await e.run([{ do: 'edit', id, changes: { note: 'n' } }]); assert.ok(!e.canRedo); await e.undo(); assert.equal(e.get(id).note, null); assert.equal(e.get(id).amount, 2);
 });

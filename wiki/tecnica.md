@@ -26,3 +26,11 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 
 ## Apuntar
 Importe y categoría: al tocar la categoría se guarda. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.
+
+## Medición de uso
+Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles se tocan, en qué orden, cuánto se tarda y cómo acaba. También si justo después se deshace o se corrige.
+
+- **Qué no se guarda:** importes, notas, qué cifras se pulsan ni nombres. El servidor solo admite una lista cerrada y rechaza el resto.
+- **No estorba:** tiene su propia cola, separada de la de los datos, y ningún fallo suyo llega a quien apunta.
+- **El tiempo se detiene** con la aplicación en segundo plano.
+- **Se puede desactivar** en «Mi cuenta». El detalle se borra a los 180 días y quedan totales por día, sin usuario.

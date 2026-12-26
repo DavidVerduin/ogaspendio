@@ -38,7 +38,7 @@ export class Data {
   readonly movements = this.list<Movement>('movement');
   private readonly cats = this.list<Category>('category'); private readonly accs = this.list<Account>('account');
   readonly categories = computed(() => byOrder(this.cats())); readonly accounts = computed(() => byOrder(this.accs()));
-  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string }; });
+  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accounts().length > 0);
   /** Cambios que se están escribiendo en el dispositivo: hasta que terminan, cerrar la aplicación los perdería. */
@@ -73,7 +73,8 @@ export class Data {
   run(changes: Change[]) { return this.write(() => this.engine!.run(changes)); }
   undo(force = false) { return this.write(() => this.engine!.undo({ force })); }
   redo(force = false) { return this.write(() => this.engine!.redo({ force })); }
-  setTheme(theme: string) { this.look.set(theme); return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { theme } }]); }
+  setTheme(theme: string) { this.look.set(theme); return this.setPrefs({ theme }); }
+  setPrefs(fields: { theme?: string; usage?: boolean }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */
   async wipe() { this.scheduler?.stop(); await this.engine?.destroy(); localStorage.removeItem('ogaspendio.tema'); }
 }

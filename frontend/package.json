@@ -5,7 +5,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "build": "ng build --configuration production",
+    "build": "ng build --configuration production --define APP_VERSION=\"'$(date +%Y.%m.%d)'\"",
     "e2e": "playwright test --trace off"
   },
   "dependencies": {
