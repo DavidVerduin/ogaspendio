@@ -11,8 +11,9 @@ test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, 
 });
 
 test('calculadora, nota, fecha, cuenta e ingreso', async ({ browser }, info) => {
-  const { page } = await newUser(browser, info); await page.goto('/'); await page.getByRole('link', { name: 'Apuntar ingreso' }).click(); await amount(page, '1200,50+99,5'); await expect(page.getByText(/= 1\.300,00/)).toBeVisible();
+  const { page } = await newUser(browser, info); await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+01:00')); await page.goto('/'); await page.getByRole('link', { name: 'Apuntar ingreso' }).click(); await amount(page, '1200,50+99,5'); await expect(page.getByText(/= 1\.300,00/)).toBeVisible();
   await page.getByLabel('Fecha').fill('2026-01-31'); await page.getByLabel('Cuenta').selectOption('Tarjeta'); await page.getByLabel('Nota').fill('Enero'); await page.getByRole('button', { name: 'Nómina' }).click();
+  await expect(page.getByText('guardado · 31 ene')).toBeVisible(); await page.getByRole('radio', { name: 'Año' }).click(); // en otro mes: el aviso dice dónde ha quedado
   await expect(page.getByRole('link', { name: /Nómina Enero · Tarjeta \+1\.300,00/ })).toBeVisible();
   await page.getByRole('link', { name: 'Apuntar gasto' }).click(); await expect(page.getByLabel('Cuenta')).toHaveValue('cuenta-tarjeta'); // recuerda la última cuenta
 });
@@ -46,7 +47,7 @@ test('lo guardado sobrevive a cerrar de golpe', async ({ browser }, info) => {
 });
 
 test('todo con el teclado', async ({ browser }, info) => {
-  test.skip(info.project.name !== 'pc'); const { page } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('g'); await expect(page).toHaveURL(/nuevo\/gasto/); await page.keyboard.type('12.5*2'); await expect(page.getByText(/= 25,00/)).toBeVisible();
+  test.skip(info.project.name !== 'pc'); const { page } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('g'); await expect(page.getByRole('group', { name: 'Teclado de importes' })).toBeVisible(); await page.keyboard.type('12.5*2'); await expect(page.getByText(/= 25,00/)).toBeVisible();
   await page.getByRole('button', { name: 'Coche' }).focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('link', { name: /Coche.*−25,00/ })).toBeVisible(); await page.keyboard.press('Control+z'); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await page.keyboard.press('Control+Shift+Z'); await expect(page.getByRole('link', { name: /Coche/ })).toBeVisible();
   await page.keyboard.press('i'); await expect(page).toHaveURL(/ingreso/); await page.keyboard.press('Escape'); await expect(page).toHaveURL('/');
 });

@@ -12,13 +12,13 @@ export const addDays = (d, n) => iso(utc(d) + n * DAY);
 /** @param {string} a @param {string} b días de `a` a `b` */
 export const daysBetween = (a, b) => Math.round((utc(b) - utc(a)) / DAY);
 /** @param {string} d @param {Intl.DateTimeFormatOptions} o */
-const fmt = (d, o) => new Intl.DateTimeFormat('es-ES', { ...o, timeZone: 'UTC' }).format(utc(d));
+export const format = (d, o) => new Intl.DateTimeFormat('es-ES', { ...o, timeZone: 'UTC' }).format(utc(d));
 /** «Hoy», «Ayer», «Lunes, 21 de diciembre». El año solo si no es el actual. @param {string} d @param {string} now */
 export function dayName(d, now) {
   const n = daysBetween(d, now);
   if (n === 0) return 'Hoy';
   if (n === 1) return 'Ayer';
   if (n === -1) return 'Mañana';
-  const s = fmt(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) });
+  const s = format(d, { weekday: 'long', day: 'numeric', month: 'long', ...(d.slice(0, 4) === now.slice(0, 4) ? {} : { year: 'numeric' }) });
   return s[0].toUpperCase() + s.slice(1);
 }

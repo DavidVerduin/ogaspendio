@@ -34,3 +34,6 @@ Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles 
 - **No estorba:** tiene su propia cola, separada de la de los datos, y ningún fallo suyo llega a quien apunta.
 - **El tiempo se detiene** con la aplicación en segundo plano.
 - **Se puede desactivar** en «Mi cuenta». El detalle se borra a los 180 días y quedan totales por día, sin usuario.
+
+## Resumen
+Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. «Saldo hoy» no cuenta lo apuntado con fecha futura.
