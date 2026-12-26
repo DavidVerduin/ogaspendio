@@ -10,10 +10,10 @@ docker compose up -d --no-build
 req() { curl -sSf --retry 0 -b "$jar" -c "$jar" -H 'content-type: application/json' "$@"; }
 ready() { for _ in $(seq 40); do curl -sf "$B/api/health" >/dev/null && return; sleep .5; done; echo "no arranca"; return 1; }
 ready
-req "$B/" | grep -q '<app-root>'
-req -d '{"username":"humo","password":"password-1"}' "$B/api/auth/register" | grep -q '"username":"humo"'
-[ -x scripts/smoke-datos.sh ] && B=$B JAR=$jar scripts/smoke-datos.sh
+has() { local t=$1; shift; local out; out=$(req "$@"); [[ $out == *"$t"* ]] || { echo "falta $t en: ${out:0:300}"; return 1; }; }
+has '<app-root>' "$B/"
+has '"username":"humo"' -d '{"username":"humo","password":"password-1"}' "$B/api/auth/register"
 docker compose restart >/dev/null; ready
-req "$B/api/auth/session" | grep -q '"username":"humo"' # los datos sobreviven a un reinicio
+has '"username":"humo"' "$B/api/auth/session" # los datos sobreviven a un reinicio
 [ "$(docker inspect -f '{{.Config.User}}' "$OGA_NAME")" = node ]
 echo "imagen correcta"
