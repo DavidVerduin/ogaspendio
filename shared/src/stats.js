@@ -38,6 +38,15 @@ export const newest = (list) => [...list].sort((a, b) => (a.date !== b.date ? (a
 /** Lo que un movimiento suma o resta al total. Una transferencia no cambia nada. @param {Move} m */
 export const effect = (m) => (m.type === 'income' ? m.amount : m.type === 'expense' ? -m.amount : 0);
 
+/** Lo que un movimiento suma o resta a una cuenta concreta. Una transferencia sale de una y entra en otra. @param {Move} m @param {string} account */
+export const effectOn = (m, account) => (m.type === 'transfer' ? (m.toAccount === account ? m.amount : 0) - (m.account === account ? m.amount : 0) : m.account === account ? effect(m) : 0);
+/** Saldo de cada cuenta hasta un día, incluido. @param {Move[]} list @param {{ id: string, initial?: number }[]} accounts @param {string} until @returns {Map<string, number>} */
+export function balances(list, accounts, until) {
+  const out = new Map(accounts.map((a) => [a.id, a.initial ?? 0]));
+  for (const m of list) if (m.date <= until) for (const id of new Set([m.account, m.type === 'transfer' ? m.toAccount : null])) if (id && out.has(id)) out.set(id, /** @type {number} */ (out.get(id)) + effectOn(m, id));
+  return out;
+}
+
 /** @param {Move[]} list */
 export function totals(list) {
   let income = 0, expense = 0;

@@ -49,3 +49,6 @@ Se lee y se deshace por grupos: una importación de mil movimientos es una sola 
 
 ## Importar y exportar
 Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Antes de aplicar nada enseña cuántos movimientos, categorías y cuentas creará. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
+
+## Cuentas y transferencias
+Una transferencia es un solo movimiento con origen y destino: no cuenta como gasto ni como ingreso y el saldo total no cambia. El saldo de cada cuenta se calcula a partir de su saldo inicial y sus movimientos.
