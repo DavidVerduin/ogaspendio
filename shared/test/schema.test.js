@@ -11,6 +11,7 @@ const cases = {
   category: { name: [['Ocio', 'x'.repeat(40)], ['', '   ', 'x'.repeat(41)]], kind: [['expense', 'income'], ['transfer']], icon: [['shopping-cart'], ['A', '', '<svg>', 'x'.repeat(41)]], color: [['#12abef'], ['#12ABEF', '#fff', 'red', '#12abef0', 7]], order: [[0, 1e6], [-1, 1e6 + 1]], archived: [[true, false], [0, 'true']] },
   rule: { type: [['expense', 'income', 'transfer'], ['x']], amount: [[1], [0]], every: [[1, 99], [0, 100, 1.5]], unit: [['dia', 'semana', 'mes', 'anio'], ['day', null]], start: [['2026-12-26'], [null, 'x']], from: [[null, '2026-12-26'], ['x']], end: [[null, '2026-12-26'], ['x']], paused: [[true, false], [1]], note: [['', 'x'.repeat(300)], ['x'.repeat(301)]] },
   budget: { category: [['abcd'], [null, 'a']], amount: [[1, MAX_AMOUNT], [0, -5, null, 1.5]] },
+  prefs: { theme: [['auto', 'x'.repeat(20)], ['', 'x'.repeat(21)]], usage: [[true, false], [1]], tutorial: [[true, false], ['sí', 1]] },
   account: { initial: [[-MAX_AMOUNT, 0, MAX_AMOUNT], [1.5, MAX_AMOUNT + 1, -MAX_AMOUNT - 1]] },
 };
 for (const [e, fields] of Object.entries(cases)) for (const [f, [good, bad]] of Object.entries(fields)) test(`${e}.${f}`, () => {

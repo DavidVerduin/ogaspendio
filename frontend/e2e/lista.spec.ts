@@ -1,6 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { addDays, today } from '../../shared/src/dates.js';
-import { newUser, seed, shot, spend } from './helpers';
+import { newUser, seed, shot, spend, test } from './helpers';
 
 const rows = (p: Page) => p.locator('move-row'); const undo = (p: Page) => p.getByRole('button', { name: 'Deshacer' }).click();
 async function drag(page: Page, dx: number, dy = 0) { // dedo de verdad, con toques

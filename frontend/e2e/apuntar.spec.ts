@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { amount, device, newUser, online, settled, shot, spend, synced } from './helpers';
+import { expect } from '@playwright/test';
+import { amount, device, newUser, online, settled, shot, spend, synced, test } from './helpers';
 
 test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, info) => {
   const { page, errors } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();

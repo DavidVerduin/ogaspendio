@@ -1,5 +1,5 @@
-import { expect, Page, test } from '@playwright/test';
-import { amount, newUser, shot, spend } from './helpers';
+import { expect, Page } from '@playwright/test';
+import { amount, newUser, shot, spend, test } from './helpers';
 const card = (p: Page, n: string) => p.locator('.c', { hasText: n });
 
 test('cuentas con saldo, y transferencia en tres toques', async ({ browser }, info) => {

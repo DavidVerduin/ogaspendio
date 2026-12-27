@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { device, newUser, shot, uniq } from './helpers';
+import { expect } from '@playwright/test';
+import { device, newUser, shot, test, uniq } from './helpers';
 
 test('panel de uso: enseña lo que se ha medido y solo al administrador', async ({ browser }, info) => {
   // Cada navegador de pruebas usa un dispositivo y un modo que nadie más usa a la vez, porque el servidor es común.

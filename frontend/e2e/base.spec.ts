@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { newUser, shot, synced, uniq } from './helpers';
+import { expect } from '@playwright/test';
+import { newUser, shot, synced, test, uniq } from './helpers';
 
 test('crear cuenta, salir y volver a entrar', async ({ page }, info) => {
   const u = uniq('ana');
@@ -11,7 +11,7 @@ test('crear cuenta, salir y volver a entrar', async ({ page }, info) => {
   await expect(page.getByRole('heading', { name: 'Mi cuenta' })).toBeVisible(); await shot(page, info, '02-cuenta');
   await page.getByRole('button', { name: 'Cerrar sesión' }).click(); await expect(page).toHaveURL(/entrar/);
   await page.getByLabel('Usuario').fill(u); await page.getByLabel('Contraseña').fill('password-1'); await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
+  await expect(page).toHaveURL('/'); await page.getByRole('dialog').getByRole('button', { name: 'Saltar' }).click(); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
 });
 
 test('cambiar la contraseña desde la cuenta', async ({ browser }, info) => {

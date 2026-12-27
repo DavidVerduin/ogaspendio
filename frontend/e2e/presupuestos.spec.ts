@@ -1,6 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { today } from '../../shared/src/dates.js';
-import { amount, device, newUser, seed, settled, shot, spend } from './helpers';
+import { amount, device, newUser, seed, settled, shot, spend, test } from './helpers';
 
 const line = (p: Page, n: string) => p.locator('.b', { hasText: n });
 async function limit(page: Page, name: string, v: string) { await line(page, name).getByRole('button').first().click(); await page.getByLabel('Límite al mes (€)').fill(v); await page.getByRole('button', { name: 'Guardar' }).click(); }

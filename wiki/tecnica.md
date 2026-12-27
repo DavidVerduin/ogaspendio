@@ -27,6 +27,9 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 ## Apuntar
 Importe y categoría: al tocar la categoría se guarda. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.
 
+## Tutorial
+Tres pasos en una ventana sobre el inicio (`ui/tutorial.ts`), solo si la cuenta no tiene movimientos. Que ya se ha visto se guarda como preferencia de la cuenta y se sincroniza, así que no se repite en otro dispositivo. Es una operación como las demás, pero «Deshacer» no la tiene en cuenta.
+
 ## Medición de uso
 Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles se tocan, en qué orden, cuánto se tarda y cómo acaba. También si justo después se deshace o se corrige.
 

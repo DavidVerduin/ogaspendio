@@ -6,7 +6,7 @@ import { Data } from './data';
 import { Toast } from './toast';
 import { Usage } from './usage';
 
-const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema', usage: 'Medición de uso', start: 'Desde', from: 'Apuntar desde', end: 'Hasta', unit: 'Se repite cada', every: 'Cada cuántos', paused: 'En pausa', rule: 'Recurrente' };
+const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema', usage: 'Medición de uso', tutorial: 'Tutorial visto', start: 'Desde', from: 'Apuntar desde', end: 'Hasta', unit: 'Se repite cada', every: 'Cada cuántos', paused: 'En pausa', rule: 'Recurrente' };
 export const fieldName = (f: string) => FIELDS[f] ?? f;
 
 /** Deshacer y rehacer con su aviso. Si pisaría un cambio posterior, enseña los dos valores y pregunta. */

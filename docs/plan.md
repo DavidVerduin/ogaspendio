@@ -221,6 +221,11 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | T17 | Panel de administración | Con datos de prueba conocidos, medianas, caminos y abandonos coinciden con el resultado calculado a mano |
 | T18 | Mejoras según lo medido | Con al menos dos semanas de datos: una propuesta con cifras de antes y después |
 
+### Añadido después
+| Tarea | Qué | Terminada cuando |
+|---|---|---|
+| T19 | Tutorial de primera vez: tres pasos, una frase cada uno | Sale solo la primera vez, en cualquiera de los dispositivos de la cuenta, y se puede saltar |
+
 ## Riesgos
 | Riesgo | Cómo se reduce |
 |---|---|

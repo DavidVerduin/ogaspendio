@@ -1,6 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { addDays, today } from '../../shared/src/dates.js';
-import { newUser, seed, shot, spend, synced } from './helpers';
+import { newUser, seed, shot, spend, synced, test } from './helpers';
 
 const NOW = new Date('2026-12-16T12:00:00+01:00');
 const cents = (s: string | null) => Number(s!.replace(/[^\d,−-]/g, '').replace('−', '-').replace(',', '')); const dd = (p: Page, name: string) => p.locator('dl div', { hasText: name }).locator('dd');
