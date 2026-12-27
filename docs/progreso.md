@@ -21,6 +21,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T15 | Estadísticas por meses | Fusionada |
 | T17 | Panel de uso para el administrador | Fusionada |
 | T18 | Mejoras según lo medido | **En espera de datos** |
+| T19 | Tutorial de primera vez | Fusionada |
 
 ## Qué falta
 **T18 necesita al menos dos semanas de uso real**, y se empieza a medir cuando T16 llega al servidor. Al retomarla:

@@ -1,6 +1,6 @@
-import { expect, Page, test } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { AUTO, THEMES } from '../src/app/core/themes';
-import { a11y, device, newUser, settled, shot, synced } from './helpers';
+import { a11y, device, newUser, settled, shot, synced, test } from './helpers';
 
 const theme = (p: Page) => p.evaluate(() => document.documentElement.dataset['theme']);
 

@@ -45,7 +45,7 @@ export const SCHEMA = {
   },
   // Límite de gasto al mes. Uno por categoría, con identificador fijo (`budgetId`).
   budget: { fields: { category: ref, amount: int(1, MAX_AMOUNT) }, required: ['category', 'amount'], refs: { category: 'category' } },
-  // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos. `usage`: medición de uso, activa salvo que valga false.
-  prefs: { fields: { theme: text(1, 20), usage: bool }, required: [], refs: {} },
+  // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos. `usage`: medición de uso, activa salvo que valga false. `tutorial`: ya se ha visto.
+  prefs: { fields: { theme: text(1, 20), usage: bool, tutorial: bool }, required: [], refs: {} },
 };
 export const PREFS_ID = 'preferencias';

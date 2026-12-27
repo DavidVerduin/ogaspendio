@@ -1,8 +1,8 @@
-import { APIRequestContext, expect, Page, test } from '@playwright/test';
+import { APIRequestContext, expect, Page } from '@playwright/test';
 import { addDays, shortDay, today } from '../../shared/src/dates.js';
 import { stampOf } from '../../shared/src/hlc.js';
 import { createOp } from '../../shared/src/ops.js';
-import { device, newUser, online, settled, shot, spend, uniq } from './helpers';
+import { device, newUser, online, settled, shot, spend, test, uniq } from './helpers';
 
 const day = (n: number) => addDays(today(), n), name = (n: number) => shortDay(day(n), today());
 /** Una regla que llega de otro dispositivo, sin haber apuntado nada todavía. */

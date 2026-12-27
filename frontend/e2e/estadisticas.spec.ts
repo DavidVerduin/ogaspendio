@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { newUser, seed, shot } from './helpers';
+import { expect } from '@playwright/test';
+import { newUser, seed, shot, test } from './helpers';
 
 const NOW = new Date('2026-12-16T12:00:00+01:00');
 const LIST = [

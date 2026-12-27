@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { expect, Page, test } from '@playwright/test';
-import { device, newUser, shot, spend, synced } from './helpers';
+import { expect, Page } from '@playwright/test';
+import { device, newUser, shot, spend, synced, test } from './helpers';
 
 const controlled = (p: Page) => p.evaluate(() => navigator.serviceWorker.ready.then(() => new Promise<void>((ok) => { if (navigator.serviceWorker.controller) ok(); else navigator.serviceWorker.addEventListener('controllerchange', () => ok()); })));
 async function ready(browser: any, info: any) { const u = await newUser(browser, info), d = await device(browser, info, u.username, true); await d.page.goto('/'); await controlled(d.page); await expect(synced(d.page)).toBeVisible(); return { ...d, username: u.username }; }

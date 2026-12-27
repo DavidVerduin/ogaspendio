@@ -1,6 +1,6 @@
 import fs from 'node:fs';
-import { expect, Page, test } from '@playwright/test';
-import { device, newUser, shot, synced } from './helpers';
+import { expect, Page } from '@playwright/test';
+import { device, newUser, shot, synced, test } from './helpers';
 
 const pick = (p: Page, body: string | Buffer, name = 'monefy.csv') => p.locator('input[type=file]').setInputFiles({ name, mimeType: 'text/csv', buffer: Buffer.from(body as string) });
 const CSV = 'date,account,category,amount,currency,converted amount,currency,description\n26/12/2026,Efectivo,Casa,"-1,234.56",EUR,"-1,234.56",EUR,alquiler\n25/12/2026,Banco,Nómina,2000,EUR,2000,EUR,\n23/12/2026,Efectivo,Food,-3.5,EUR,-3.5,EUR,pan\nmal,Efectivo,Food,-3.5,EUR,-3.5,EUR,pan\n';

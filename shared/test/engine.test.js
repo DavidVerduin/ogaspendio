@@ -91,3 +91,7 @@ test('un grupo se deshace en orden inverso: dos cambios seguidos del mismo campo
 test('«set» crea, cambia o recupera según lo que haya', async () => {
   const e = await open(), set = (theme) => e.run([{ do: 'set', entity: 'prefs', id: 'preferencias', fields: { theme } }]); await set('menta'); assert.equal(e.get('preferencias').theme, 'menta'); assert.equal(await set('menta'), null); await set('noche'); assert.equal(e.get('preferencias').theme, 'noche'); await e.run([{ do: 'delete', id: 'preferencias' }]); await set('coral'); assert.equal(e.get('preferencias').theme, 'coral'); await e.undo(); assert.equal(e.get('preferencias'), null);
 });
+test('lo que no hace la persona a propósito se guarda y se envía, pero «Deshacer» no lo ve', async () => {
+  const e = await open(), set = (/** @type {any} */ fields, /** @type {any} */ o) => e.run([{ do: 'set', entity: 'prefs', id: 'preferencias', fields }], o); await set({ theme: 'menta' }); const pending = e.pending; await set({ tutorial: true }, { track: false }); assert.equal(e.pending, pending + 1);
+  await e.undo(); assert.deepEqual([e.get('preferencias'), e.peek('preferencias').tutorial, e.canUndo], [null, true, false]);
+});

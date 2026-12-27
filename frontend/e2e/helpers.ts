@@ -1,8 +1,12 @@
 import AxeBuilder from '@axe-core/playwright';
-import { APIRequestContext, Browser, BrowserContext, expect, Page, TestInfo } from '@playwright/test';
+import { APIRequestContext, Browser, BrowserContext, expect, Page, test as base, TestInfo } from '@playwright/test';
 import { stampOf } from '../../shared/src/hlc.js';
-import { createOp } from '../../shared/src/ops.js';
+import { createOp, editOp } from '../../shared/src/ops.js';
+import { PREFS_ID } from '../../shared/src/schema.js';
 
+const opened: BrowserContext[] = [];
+/** Cierra al terminar los navegadores que abre cada prueba. Si no, se acumulan sincronizando y cada prueba va más lenta que la anterior. */
+export const test = base.extend<{ cleanup: void }>({ cleanup: [async ({}, use) => { await use(); await Promise.all(opened.splice(0).map((c) => c.close())); }, { auto: true }] });
 let n = 0;
 export const uniq = (p: string) => `${p}${Date.now().toString(36)}${process.pid.toString(36)}${n++}`;
 
@@ -16,17 +20,22 @@ export async function a11y(page: Page, name = '') {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((x) => `${x.target} ${x.any[0]?.message ?? ''}`).join(' | ')}`), `accesibilidad en ${name}`).toEqual([]);
 }
-/** Usuario nuevo con su propio navegador. `errors` recoge los fallos de consola. */
-export async function newUser(browser: Browser, info: TestInfo, name = 'Oga') {
+/** Usuario nuevo con su propio navegador. `errors` recoge los fallos de consola. Con el tutorial ya visto, salvo que se pida. */
+export async function newUser(browser: Browser, info: TestInfo, name = 'Oga', tutorial = false) {
   const username = uniq(name.toLowerCase()), d = await device(browser, info);
   const r = await d.ctx.request.post('/api/auth/register', { data: { username, displayName: name, password: 'password-1' } });
   expect(r.status()).toBe(201);
+  if (!tutorial) {
+    const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), op = editOp({ id: PREFS_ID, entity: 'prefs', created: true, fields: {}, stamps: {}, edits: {}, del: null }, { tutorial: true }, { id: uniq('op-'), group, stamp: stampOf(Date.now(), 0, device) });
+    const s = await d.ctx.request.post('/api/sync', { data: { device, cursor: 0, groups: [{ group, ops: [op] }] } }); expect(s.ok()).toBe(true); expect((await s.json()).acks[0].error).toBeUndefined();
+  }
   return { ...d, username };
 }
 /** Otro dispositivo. Con `username`, ya con la sesión abierta. `sw`: con service worker; apagado por defecto para que las pruebas no dependan de lo guardado. */
 export async function device(browser: Browser, info: TestInfo, username?: string, sw = false) {
   const u = info.project.use;
   const ctx = await browser.newContext({ baseURL: u.baseURL, viewport: u.viewport, hasTouch: u.hasTouch, isMobile: u.isMobile, locale: u.locale, timezoneId: u.timezoneId, serviceWorkers: sw ? 'allow' : 'block' });
+  opened.push(ctx);
   if (username) expect((await ctx.request.post('/api/auth/login', { data: { username, password: 'password-1' } })).ok()).toBe(true);
   const page = await ctx.newPage(), errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
