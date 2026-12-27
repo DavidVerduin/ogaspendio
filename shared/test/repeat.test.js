@@ -51,3 +51,10 @@ test('crear la regla con fechas pasadas es un solo cambio, también en el histó
   const g = (await e.groups(4)).at(-1); assert.equal(g?.count, 5, 'no se parte aunque sus marcas sean antiguas'); assert.equal(g?.ops[0].entity, 'rule'); assert.equal(deviceOf(g?.ops[1].stamp ?? ''), RULE_DEVICE);
   for (let i = 0; i < 4; i++) await e.undo(); assert.deepEqual(e.all('movement'), []); assert.equal(e.get(R.id), null);
 });
+test('«desde» y «hasta» incluyen su día', () => {
+  assert.deepEqual(datesUntil(S({ end: '2026-12-31' }), '2026-03-01'), ['2026-01-31', '2026-02-28'], 'no se adelanta a hoy'); assert.deepEqual(datesUntil(S({ from: '2026-03-31' }), '2026-04-01'), ['2026-03-31']);
+  assert.equal(nextDate(S({ end: '2026-02-28' }), '2026-01-31'), '2026-02-28'); assert.equal(nextDate(S({ end: '2026-02-28' }), '2026-02-28'), null); assert.equal(nextDate(S({ from: '2026-03-31' }), '2026-01-31'), '2026-03-31');
+});
+test('solo se reconoce como recurrente la creación exacta de un movimiento', () => {
+  const one = make(R, '2026-12-26'); for (const x of [{ kind: 'edit' }, { kind: 'restore' }, { entity: 'rule' }, { entity: 'category' }]) assert.ok(!isRepeat(/** @type {any} */ ({ ...one, ...x })), JSON.stringify(x)); assert.equal(repeatFields(S({ category: undefined }), '2026-12-26').category, null); assert.equal(repeatFields(R, '2026-12-26').category, 'casa');
+});

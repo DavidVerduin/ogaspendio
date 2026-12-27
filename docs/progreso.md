@@ -18,7 +18,17 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T12 | Cuentas y transferencias | Fusionada |
 | T13 | Gastos recurrentes | Fusionada |
 | T14 | Presupuestos por categoría | Fusionada |
-| T15 | Estadísticas por meses | En revisión |
+| T15 | Estadísticas por meses | Fusionada |
+| T17 | Panel de uso para el administrador | Fusionada |
+| T18 | Mejoras según lo medido | **En espera de datos** |
+
+## Qué falta
+**T18 necesita al menos dos semanas de uso real**, y se empieza a medir cuando T16 llega al servidor. Al retomarla:
+1. Mirar *Ajustes → Administración → Cómo se usa la aplicación*. Con menos de 30 intentos, las cifras no son fiables.
+2. Elegir una sola mejora a partir de lo que se vea (campo que nadie usa, recorrido largo, paso donde se abandona) y anotar en la issue las cifras de antes.
+3. Publicarla y comparar en «Por versión» con otras dos semanas.
 
 ## Pendiente del propietario
-- Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`.
+- Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`. Sin esto la aplicación funciona en la red local, pero no se instala ni se abre sin conexión.
+- Con HTTPS activo, instalarla en el móvil y en el ordenador y abrirla en modo avión: es lo único de T01 y T09 que los tests no pueden comprobar.
+- Exportar un CSV de Monefy e importarlo en *Ajustes → Importar y exportar*: solo se ha probado con ficheros de ejemplo.

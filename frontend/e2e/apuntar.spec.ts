@@ -40,6 +40,13 @@ test('dos dispositivos sin red acaban iguales', async ({ browser }, info) => {
   for (const p of [a.page, b.page]) { await expect(p.locator('move-row').getByRole('link', { name: /Casa luz.*−20,00/ })).toBeVisible(); await expect(p.locator('move-row').getByRole('link', { name: /Ocio.*−1,00/ })).toBeVisible(); await expect(p.locator('move-row')).toHaveCount(2); } expect([...a.errors, ...b.errors]).toEqual([]);
 });
 
+test('dos pestañas: la otra se entera sin red, y al volver solo envía una', async ({ browser }, info) => {
+  const { page, ctx, errors } = await newUser(browser, info); await page.goto('/'); await expect(synced(page)).toBeVisible(); const other = await ctx.newPage(); await other.goto('/'); await expect(synced(other)).toBeVisible(); await page.waitForLoadState('networkidle'); await other.waitForLoadState('networkidle');
+  await ctx.setOffline(true); await spend(page, '5', 'Casa'); await expect(other.locator('move-row').getByRole('link', { name: /Casa.*−5,00/ })).toBeVisible(); await spend(other, '6', 'Ocio'); await expect(page.locator('move-row')).toHaveCount(2);
+  const sent: string[] = []; for (const p of [page, other]) p.on('response', (r) => { if (r.url().endsWith('/api/sync')) sent.push(...r.request().postDataJSON().groups.map((g: any) => g.group)); });
+  await ctx.setOffline(false); await Promise.all([page, other].map((p) => p.evaluate(() => dispatchEvent(new Event('focus'))))); await expect(synced(page)).toBeVisible(); await expect(synced(other)).toBeVisible(); expect(sent).toHaveLength(2); expect(new Set(sent).size).toBe(2); await expect(other.locator('move-row')).toHaveCount(2); expect(errors).toEqual([]);
+});
+
 test('lo guardado sobrevive a cerrar de golpe', async ({ browser }, info) => {
   const { page, ctx } = await newUser(browser, info); await page.goto('/'); await expect(synced(page)).toBeVisible(); await ctx.route('**/api/sync', (r) => r.abort()); await spend(page, '3', 'Salud'); await page.close({ runBeforeUnload: false });
   const p = await ctx.newPage(); await p.goto('/'); await expect(p.locator('move-row').getByRole('link', { name: /Salud/ })).toBeVisible(); await expect(p.getByText(/1 pendiente/).filter({ visible: true }).first()).toBeVisible();

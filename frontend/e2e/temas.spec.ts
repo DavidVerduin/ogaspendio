@@ -26,7 +26,8 @@ test('automático sigue al modo del sistema', async ({ browser }, info) => {
   const { page } = await newUser(browser, info); await page.emulateMedia({ colorScheme: 'dark' }); await page.goto('/'); expect(await theme(page)).toBe('noche'); await page.emulateMedia({ colorScheme: 'light' }); await expect.poll(() => theme(page)).toBe('menta');
 });
 
-test('aspecto de cada tema', async ({ browser }, info) => {
+// Una prueba por tema: juntas agotaban el tiempo cuando la máquina va cargada.
+for (const t of THEMES) test(`aspecto del tema ${t.name}`, async ({ browser }, info) => {
   const { page } = await newUser(browser, info); await page.goto('/ajustes'); await expect(synced(page)).toBeVisible();
-  for (const t of THEMES) { await page.getByRole('radio', { name: t.name }).click(); await expect(synced(page)).toBeVisible(); await a11y(page, t.id); await expect(page.locator('section').first()).toHaveScreenshot(`tema-${t.id}.png`); }
+  await page.getByRole('radio', { name: t.name }).click(); await expect(synced(page)).toBeVisible(); await a11y(page, t.id); await expect(page.locator('section').first()).toHaveScreenshot(`tema-${t.id}.png`);
 });
