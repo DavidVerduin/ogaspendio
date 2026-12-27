@@ -48,3 +48,14 @@ test('exportar e importar deja exactamente lo mismo', () => {
     const back = new Map(p.changes.map((c) => [c.id, c.fields])); for (const { id, at, ...m } of list) assert.deepEqual({ ...back.get(id), at: 0 }, { ...m, at: 0 }); assert.equal(p.changes.length, list.length);
   }), { numRuns: 300 }); assert.ok(applyOp);
 });
+test('exportar: por fecha y hora, con signo y céntimos', () => {
+  const m = (id, type, amount, date, at) => ({ id, type, amount, date, ...(at === undefined ? {} : { at }), account: 'cuenta-efectivo', toAccount: type === 'transfer' ? 'cuenta-dos' : null, category: { expense: 'cat-casa', income: 'cat-nomina', transfer: null }[type] });
+  const rows = parseCsv(exportCsv([m('mov-3', 'income', 5, '2026-02-01', 9), m('mov-2', 'expense', 123456, '2026-02-01', 3), m('mov-4', 'expense', 100, '2026-03-01', 1), m('mov-1', 'expense', 70, '2026-02-01'), m('mov-0', 'transfer', 10000, '2026-01-01', 20)], { categories: CATS, accounts: [...ACCS, { id: 'cuenta-dos', name: 'Dos' }] }), ';');
+  assert.deepEqual(rows, [['fecha', 'tipo', 'cuenta', 'cuenta destino', 'categoría', 'importe', 'nota', 'id'], ['2026-01-01', 'transferencia', 'Efectivo', 'Dos', '', '-100,00', '', 'mov-0'], ['2026-02-01', 'gasto', 'Efectivo', '', 'Casa', '-0,70', '', 'mov-1'], ['2026-02-01', 'gasto', 'Efectivo', '', 'Casa', '-1234,56', '', 'mov-2'], ['2026-02-01', 'ingreso', 'Efectivo', '', 'Nómina', '0,05', '', 'mov-3'], ['2026-03-01', 'gasto', 'Efectivo', '', 'Casa', '-1,00', '', 'mov-4']]);
+});
+test('límites al importar: lo largo se recorta, lo enorme no entra y la moneda es opcional', () => {
+  const long = 'x'.repeat(60), p = planImport(`fecha;cuenta;categoría;importe;nota\n01/02/2026;${long};${long};-5;${'n'.repeat(400)}\n01/02/2026;Dos;Otra;1000000000,00;\n01/02/2026;Dos;Otra;1000000000,01;`, ctx()); valid(p.changes);
+  assert.deepEqual(p.problems, [{ line: 4, error: 'Importe no válido: «1000000000,01»' }]); assert.deepEqual(p.currencies, []); assert.equal(p.from, '2026-02-01', 'sin más pistas, primero el día'); assert.equal(p.changes.find((c) => c.entity === 'movement').fields.note.length, 300);
+  for (const e of ['account', 'category']) { const l = p.changes.filter((c) => c.entity === e).map((c) => c.fields); assert.equal(l[0].name.length, 40); assert.deepEqual(l.map((f) => [f.order, f.archived]), [[100, false], [101, false]]); }
+  assert.equal(planImport('fecha;categoría;importe', ctx()).ambiguous, false);
+});

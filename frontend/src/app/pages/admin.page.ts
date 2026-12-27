@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { get, patch } from '../core/api';
 import { Session } from '../core/session';
 import { Toast } from '../core/toast';
+import { Icon } from '../ui/icon';
 import { Topbar } from '../ui/topbar';
 
 @Component({
-  selector: 'page-admin', imports: [Topbar], changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `<ui-topbar back="/ajustes" heading="Administración"/>@if (data(); as d) {<main class="page">
+  selector: 'page-admin', imports: [Topbar, RouterLink, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `<ui-topbar back="/ajustes" heading="Administración"/>@if (data(); as d) {<main class="page"><a class="btn" routerLink="/admin/uso"><ui-icon name="chart"/>Cómo se usa la aplicación</a>
     <section class="panel"><h2>Registro</h2><label class="check"><input type="checkbox" [checked]="d.registrationOpen" (change)="reg($any($event.target).checked)">Cualquiera puede crear una cuenta</label></section>
     <section class="panel"><h2>Usuarios ({{ d.users.length }})</h2>
       @for (u of d.users; track u.id) { <div class="u">

@@ -2,6 +2,10 @@ import { Router } from 'express';
 import { checkPassword, publicUser, setSetting } from './auth.js';
 import { hashPassword } from './lib/password.js';
 import { need } from './lib/util.js';
+import { report } from './usage-report.js';
+import { DEVICES, MODES } from '../../shared/src/usage.js';
+
+const PERIODS = ['7', '30', '90', '180'];
 
 /** Panel del administrador: usuarios y registro. */
 export function createAdminRouter({ db, auth }) {
@@ -9,6 +13,13 @@ export function createAdminRouter({ db, auth }) {
   const view = (u) => ({ ...publicUser(u), disabled: Boolean(u.disabled), createdAt: u.created_at });
 
   r.get('/', (_req, res) => res.json({ registrationOpen: auth.registrationOpen(), users: db.all('SELECT * FROM users ORDER BY created_at').map(view) }));
+  // Resumen de la medición de uso. Solo cifras: ni quién es quién ni el detalle de cada intento.
+  r.get('/usage', (req, res) => {
+    const { days = '30', mode = 'create', device = '' } = req.query;
+    need(PERIODS.includes(days), 'days: valor no válido'); need(MODES.includes(mode), 'mode: valor no válido'); need(device === '' || DEVICES.includes(device), 'device: valor no válido');
+    const from = new Date(Date.now() - Number(days) * 864e5).toISOString().slice(0, 10);
+    res.json(report(db.all("SELECT * FROM usage WHERE day>? AND mode=? AND (?='' OR device=?)", from, mode, device, device)));
+  });
   r.patch('/settings', (req, res) => {
     need(typeof req.body.registrationOpen === 'boolean', 'registrationOpen: valor no válido');
     setSetting(db, 'registrationOpen', req.body.registrationOpen);

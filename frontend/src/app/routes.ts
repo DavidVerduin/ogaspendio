@@ -27,6 +27,7 @@ export const routes: Routes = [
       { path: 'estadisticas', title: T('Estadísticas'), loadComponent: () => import('./pages/stats.page').then((m) => m.StatsPage) },
       { path: 'ajustes', title: T('Ajustes'), loadComponent: () => import('./pages/settings.page').then((m) => m.SettingsPage) },
       { path: 'cuenta', title: T('Mi cuenta'), loadComponent: () => import('./pages/account.page').then((m) => m.AccountPage) },
+      { path: 'admin/uso', title: T('Uso'), canActivate: [adminGuard], loadComponent: () => import('./pages/usage.page').then((m) => m.UsagePage) },
       { path: 'admin', title: T('Administración'), canActivate: [adminGuard], loadComponent: () => import('./pages/admin.page').then((m) => m.AdminPage) },
     ] },
   ] },

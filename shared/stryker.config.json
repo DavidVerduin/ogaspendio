@@ -2,11 +2,7 @@
   "testRunner": "tap",
   "tap": {
     "testFiles": [
-      "test/hlc.test.js",
-      "test/ops.test.js",
-      "test/schema.test.js",
-      "test/propiedades.test.js",
-      "test/engine.test.js"
+      "test/*.test.js"
     ],
     "nodeArgs": [
       "--test-reporter=tap"

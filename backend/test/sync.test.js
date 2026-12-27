@@ -96,7 +96,7 @@ test('errores del servidor y sesión caducada no pierden nada', async (t) => {
 test('un dispositivo reinstalado recupera todo', async (t) => { const s = await start(t), c = await s.user('oga'), a = await device(c), id = await a.add(); await a.sync(); await a.engine.destroy(); const b = await device(c, { idb: a.idb }); await b.sync(); assert.equal(b.get(id).amount, 1200); });
 
 test('propiedad: tres dispositivos, red mala y acciones al azar acaban iguales y sin perder nada', async (t) => {
-  const s = await start(t); let n = 0;
+  const s = await start(t, { SIGNUP_MAX_PER_HOUR: '1000000' }); let n = 0; // un usuario por caso, y de noche son miles
   const step = fc.record({ d: fc.nat(2), what: fc.constantFrom('add', 'add', 'edit', 'edit', 'edit', 'delete', 'undo', 'redo', 'sync', 'sync', 'bad'), i: fc.nat(9), v: fc.integer({ min: 1, max: 9 }), net: fc.constantFrom('ok', 'ok', 'down', 'lost', 'twice') });
   await fc.assert(fc.asyncProperty(fc.array(step, { minLength: 5, maxLength: 40 }), async (steps) => {
     const c = await s.user(`azar${++n}`); let clock = Date.now(); const devs = await Promise.all([0, -4000, 4000].map((skew) => device(c, { now: () => clock + skew }))), created = new Set(), removed = new Set();

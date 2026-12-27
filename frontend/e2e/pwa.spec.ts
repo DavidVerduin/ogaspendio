@@ -15,12 +15,27 @@ test('con el servidor caído se sigue dentro', async ({ browser }, info) => {
   const { page, ctx } = await newUser(browser, info); await page.goto('/'); await expect(synced(page)).toBeVisible(); await ctx.route('**/api/**', (r) => r.fulfill({ status: 502, body: 'mal' })); await page.reload(); await expect(page.getByText('Todavía no hay nada')).toBeVisible(); await spend(page, '4', 'Ocio'); await expect(page.locator('move-row')).toHaveCount(1);
 });
 
+// Las dos cambian el mismo sw.js: van seguidas, nunca a la vez.
+test.describe('versión nueva', () => {
+test.describe.configure({ mode: 'default' });
 test('avisa de una versión nueva y solo cambia cuando se acepta', async ({ browser }, info) => {
   test.skip(info.project.name !== 'pc'); const { page } = await ready(browser, info), file = 'dist/frontend/browser/sw.js', old = fs.readFileSync(file, 'utf8');
   try {
     await page.goto('/nuevo/gasto'); await expect(page.getByRole('group', { name: 'Teclado de importes' })).toBeVisible(); await page.keyboard.type('12'); fs.writeFileSync(file, old.replace(/VERSION = '(\w+)'/, "VERSION = 'nueva'")); await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; await r.update(); }); await page.waitForTimeout(800); await expect(page.getByRole('status', { name: 'Importe' })).toContainText('12'); // a mitad de un apunte no molesta
     await page.keyboard.press('Escape'); await expect(page.getByText('Hay una versión nueva')).toBeVisible(); await shot(page, info, '09-version'); await page.getByRole('button', { name: 'Actualizar' }).click(); await expect(page.getByText('Hay una versión nueva')).toHaveCount(0); await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['ogaspendio-nueva']); await expect(synced(page)).toBeVisible();
   } finally { fs.writeFileSync(file, old); }
+});
+
+test('aceptar la versión nueva en una pestaña no corta lo que se apunta en otra', async ({ browser }, info) => {
+  test.skip(info.project.name !== 'pc'); const { page, ctx } = await ready(browser, info), other = await ctx.newPage(), file = 'dist/frontend/browser/sw.js', old = fs.readFileSync(file, 'utf8'); let loads = 0, mine = 0;
+  try {
+    await other.goto('/'); await expect(synced(other)).toBeVisible(); await other.getByRole('link', { name: 'Apuntar gasto' }).click(); await expect(other.getByRole('group', { name: 'Teclado de importes' })).toBeVisible(); await other.keyboard.type('12'); other.on('load', () => loads++);
+    fs.writeFileSync(file, old.replace(/VERSION = '(\w+)'/, "VERSION = 'otra'")); await page.evaluate(async () => { const r = await navigator.serviceWorker.ready; await r.update(); }); page.on('load', () => mine++); await page.getByRole('button', { name: 'Actualizar' }).click(); await expect.poll(() => mine).toBe(1); await expect.poll(() => page.evaluate(() => caches.keys())).toEqual(['ogaspendio-otra']); // aunque sea la misma apertura en que se instaló
+    await expect(synced(page)).toBeVisible();
+    await other.waitForTimeout(800); expect(loads).toBe(0); await expect(other.getByRole('status', { name: 'Importe' })).toContainText('12');
+    await other.getByRole('button', { name: 'Ocio', exact: true }).click(); await expect.poll(() => loads).toBe(1); await expect(other.locator('move-row').getByRole('link', { name: /Ocio.*−12,00/ })).toBeVisible(); await expect(page.locator('move-row')).toHaveCount(1); // al terminar sí cambia, y no se pierde nada
+  } finally { fs.writeFileSync(file, old); }
+});
 });
 
 test('cumple lo necesario para instalarse', async ({ browser }, info) => {

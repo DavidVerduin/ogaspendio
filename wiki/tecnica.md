@@ -42,7 +42,7 @@ Los totales, el saldo y los porcentajes se calculan al momento a partir de los m
 La búsqueda mira nota, categoría, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Una categoría con movimientos se archiva: deja de salir al apuntar y sus movimientos la conservan.
 
 ## Instalación y uso sin red
-Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte.
+Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte: si hay varias pestañas, las que tengan algo a medias esperan a terminarlo.
 
 ## Histórico
 Se lee y se deshace por grupos: una importación de mil movimientos es una sola línea. Junta lo del servidor con lo del dispositivo y dice desde dónde se hizo cada cambio. Si se deshace algo que otro cambió después, se enseñan los dos valores y se pregunta.
@@ -65,3 +65,6 @@ Un límite mensual por categoría (`budget`), con identificador fijo para que do
 
 ## Estadísticas
 Doce meses en barras y comparación con el mes anterior o con el mismo mes del año pasado (`shared/src/trends.js`). El mes en curso se compara hasta el mismo día del otro, y la media solo cuenta los meses terminados desde el primer gasto. Los mismos datos están en una tabla.
+
+## Panel de uso
+`GET /api/admin/usage` resume la medición con `backend/src/usage-report.js`, una función sin base de datos que se comprueba contra un resultado calculado a mano. Tiempos, toques y campos salen de lo guardado; los abandonos, de lo que no llegó a guardarse. Los percentiles son siempre valores que han ocurrido. No devuelve usuarios ni intentos sueltos.
