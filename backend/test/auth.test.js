@@ -39,7 +39,7 @@ test('límite de intentos, que no se salta falsificando la IP desde fuera', asyn
 });
 
 test('detrás del proxy: cookie segura y límite por IP real', async (t) => {
-  const s = await start(t, { LOGIN_MAX_ATTEMPTS: '2' }), c = s.client(); await s.user('oga');
+  const s = await start(t, { LOGIN_MAX_ATTEMPTS: '2', TRUST_PROXY: '127.0.0.1/8' }), c = s.client(); await s.user('oga');
   const h = (ip) => ({ 'x-forwarded-for': ip, 'x-forwarded-proto': 'https' });
   for (let i = 0; i < 2; i++) await c.post('/api/auth/login', { username: 'oga', password: 'mala' }, h('1.1.1.1'));
   assert.equal((await c.post('/api/auth/login', { username: 'oga', password: 'password-1' }, h('1.1.1.1'))).status, 429);
@@ -85,4 +85,12 @@ test('el primer administrador se crea una vez, con contraseña generada si no se
   try { await ensureAdmin(db, { ...s.config, adminPassword: '' }); await ensureAdmin(db, s.config); } finally { console.log = log; }
   assert.equal(db.all('SELECT * FROM users').length, 1);
   const f = path.join(s.dir, 'admin-password'); assert.ok(fs.readFileSync(f, 'utf8').trim().length >= 12); assert.equal(fs.statSync(f).mode & 0o777, 0o600);
+});
+
+test('sin configurar un proxy, nadie puede declarar otra dirección ni fingir HTTPS', async (t) => {
+  const s = await start(t, { LOGIN_MAX_ATTEMPTS: '3' }), c = s.client(); await s.user('oga');
+  const go = (i, password) => c.post('/api/auth/login', { username: 'oga', password }, { 'x-forwarded-for': `1.2.3.${i}`, 'x-forwarded-proto': 'https' });
+  assert.equal((await go(0, 'password-1')).status, 200); assert.doesNotMatch(c.setCookie, /Secure/);
+  for (let i = 0; i < 3; i++) assert.equal((await go(i, 'mala')).status, 401);
+  assert.equal((await go(9, 'password-1')).status, 429);
 });

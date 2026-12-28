@@ -30,6 +30,6 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 3. Publicarla y comparar en «Por versión» con otras dos semanas.
 
 ## Pendiente del propietario
-- Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`. Sin esto la aplicación funciona en la red local, pero no se instala ni se abre sin conexión.
+- Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`, y en `.env` `OGA_TRUST_PROXY` con la dirección de la puerta de enlace de la red de Docker de Ogaspendio (`docker network inspect ogaspendio_default`): sin ella no se cree a ningún proxy y la cookie no se marca como segura. Sin esto la aplicación funciona en la red local, pero no se instala ni se abre sin conexión.
 - Con HTTPS activo, instalarla en el móvil y en el ordenador y abrirla en modo avión: es lo único de T01 y T09 que los tests no pueden comprobar.
 - Exportar un CSV de Monefy e importarlo en *Ajustes → Importar y exportar*: solo se ha probado con ficheros de ejemplo.

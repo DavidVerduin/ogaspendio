@@ -3,12 +3,13 @@ name: nocturno
 on:
   schedule: [{cron: "23 2 * * *"}]
   workflow_dispatch:
+permissions: {contents: read}
 jobs:
   propiedades:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci && node --test --test-timeout=1800000 test/propiedades.test.js
         working-directory: shared
@@ -16,8 +17,8 @@ jobs:
   sincronizacion:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci && node --disable-warning=ExperimentalWarning --test --test-timeout=3000000 --test-name-pattern=propiedad test/sync.test.js
         working-directory: backend
@@ -25,8 +26,8 @@ jobs:
   mutacion:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: {node-version: "22"}
       - run: npm ci && npm run mutacion
         working-directory: shared

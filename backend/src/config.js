@@ -10,9 +10,10 @@ export function loadConfig(env = process.env) {
     adminUsername: (env.ADMIN_USERNAME || 'admin').toLowerCase(),
     adminPassword: env.ADMIN_PASSWORD || '',
     registrationOpen: bool(env.REGISTRATION_OPEN, true),
-    // Solo se cree la cabecera X-Forwarded-* si llega del propio equipo o de la red interna de Docker
-    // (`tailscale serve`). Un cliente de la red local no puede falsificar su IP para saltarse los límites.
-    trustProxy: (env.TRUST_PROXY ?? '127.0.0.1/8,172.16.0.0/12').split(',').map((x) => x.trim()).filter(Boolean),
+    // Por defecto no se cree a nadie la cabecera X-Forwarded-*: por IPv6, y desde otros contenedores, la red local llega
+    // con la dirección interna de Docker, así que fiarse de ella permitía falsificar la IP y saltarse los límites.
+    // Con un proxy delante (`tailscale serve`), aquí va su dirección exacta.
+    trustProxy: (env.TRUST_PROXY ?? '').split(',').map((x) => x.trim()).filter(Boolean),
     sessionDays: int(env.SESSION_DAYS, 180),
     loginMaxAttempts: int(env.LOGIN_MAX_ATTEMPTS, 8),
     loginWindowMs: int(env.LOGIN_WINDOW_MS, 15 * 60_000),
