@@ -6,10 +6,11 @@ services:
     image: ${OGA_IMAGE:-ghcr.io/davidverduin/ogaspendio:latest}
     build: .
     container_name: ${OGA_NAME:-ogaspendio}
-    ports: ["${OGA_PORT:-4400}:4400"]
+    ports: ["0.0.0.0:${OGA_PORT:-4400}:4400"] # solo IPv4: en IPv6 no hay router que lo tape
     environment:
       - ADMIN_USERNAME=${OGA_ADMIN_USER:-admin}
       - ADMIN_PASSWORD=${OGA_ADMIN_PASSWORD:-}
+      - TRUST_PROXY=${OGA_TRUST_PROXY:-}
       - TZ=${TZ:-Europe/Madrid}
     volumes: ["data:/data"]
     restart: unless-stopped
@@ -17,6 +18,8 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 200
 
 volumes:
   data:
