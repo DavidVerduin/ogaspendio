@@ -102,7 +102,7 @@ Cada campo guarda la marca de su último cambio, y por eso el resultado es el mi
 
 ## Interfaz
 - **Inicio:** mes actual, dónut por categorías con ingresos, gastos y saldo en el centro, y dos botones grandes, «−» y «+». Deslizar cambia de mes.
-- **Apuntar:** teclado numérico propio con calculadora y rejilla de categorías; tocar la categoría guarda. Fecha de hoy por defecto. Nota, cuenta y otra fecha son opcionales.
+- **Apuntar:** teclado numérico propio y rejilla de categorías; tocar la categoría guarda. Fecha de hoy por defecto. Nota, cuenta y otra fecha son opcionales.
 - **Lista:** agrupada por día, con búsqueda. Deslizar para borrar, sin preguntar, porque se puede deshacer.
 - **Ordenador:** resumen y lista a la vez, y atajos de teclado.
 - **Estado de sincronización:** discreto. «Al día», «3 pendientes» o «Sin conexión».

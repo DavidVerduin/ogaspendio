@@ -50,8 +50,7 @@ export const synced = (page: Page) => page.getByText('Al día', { exact: true })
 export async function settled(page: Page) { await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => setTimeout(r, 30)))); await expect(synced(page)).toBeVisible(); }
 /** Teclea un importe tocando el teclado de la pantalla. */
 export async function amount(page: Page, keys: string) {
-  const names: Record<string, string> = { ',': 'Coma', '+': 'Sumar', '−': 'Restar', '×': 'Multiplicar', '÷': 'Dividir' };
-  for (const k of keys) await page.getByRole('group', { name: 'Teclado de importes' }).getByRole('button', { name: names[k] ?? k, exact: true }).click();
+  for (const k of keys) await page.getByRole('group', { name: 'Teclado de importes' }).getByRole('button', { name: k === ',' ? 'Coma' : k, exact: true }).click();
 }
 /** Apunta un gasto (o ingreso) desde el inicio, con los mismos toques que una persona. */
 export async function spend(page: Page, keys: string, tag: string, kind = 'gasto') {
