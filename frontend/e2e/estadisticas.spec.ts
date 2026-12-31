@@ -1,4 +1,5 @@
 import { expect } from '@playwright/test';
+import { today } from '../../shared/src/dates.js';
 import { newUser, seed, shot, test } from './helpers';
 
 const NOW = new Date('2026-12-16T12:00:00+01:00');
@@ -15,5 +16,5 @@ test('evolución de doce meses y comparación hasta el mismo día', async ({ bro
 });
 
 test('sin datos no hay media ni fallos, y desde la comparación se llega a los movimientos', async ({ browser }, info) => {
-  const { page, api, errors } = await newUser(browser, info); await page.goto('/estadisticas'); await expect(page.getByText('Nada apuntado en ninguno de los dos')).toBeVisible(); await expect(page.getByText('Media al mes')).toHaveCount(0); await shot(page, info, '15-vacio'); await seed(api, [{ amount: 500, date: new Date().toISOString().slice(0, 10), tags: ['cat-casa'] }]); await page.reload(); await page.getByRole('link', { name: /Casa/ }).click(); await expect(page).toHaveURL(/movimientos\?tag=cat-casa/); expect(errors).toEqual([]);
+  const { page, api, errors } = await newUser(browser, info); await page.goto('/estadisticas'); await expect(page.getByText('Nada apuntado en ninguno de los dos')).toBeVisible(); await expect(page.getByText('Media al mes')).toHaveCount(0); await shot(page, info, '15-vacio'); await seed(api, [{ amount: 500, date: today(), tags: ['cat-casa'] }]); await page.reload(); await page.getByRole('link', { name: /Casa/ }).click(); await expect(page).toHaveURL(/movimientos\?tag=cat-casa/); expect(errors).toEqual([]);
 });
