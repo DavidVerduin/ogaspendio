@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { bankChanges, planBank } from '../src/bank.js';
-import { SCHEMA } from '../src/schema.js';
+import { MAX_AMOUNT, SCHEMA } from '../src/schema.js';
 import { readSheets, UNREADABLE } from '../src/sheet.js';
 
 // Los ficheros llevan datos inventados y los han escrito otras bibliotecas (xlwt, openpyxl y SheetJS).
@@ -67,4 +67,57 @@ test('un fichero que no vale se explica', async () => {
   for (const f of ['', 'hola', 'a,b,c\n1,2,3\n', '<table><tr><td>x</td></tr></table>', 'Fecha;Importe\n01/12/2026;3\n']) await assert.rejects(plan(f), /columnas de fecha/);
   for (const f of [new Uint8Array([0x50, 0x4b, 3, 4, 0, 0]), new Uint8Array(600).fill(0xff).map((_, i) => [0xd0, 0xcf, 0x11, 0xe0][i] ?? 0), file('banco.xls').slice(0, 2000), file('banco.xlsx').slice(0, 3000)]) await assert.rejects(plan(f), { message: UNREADABLE });
   const p = await plan('Fecha;Concepto;Importe\nayer;X;-1,00\n01/12/2026;X;mil\n01/12/2026;Cero;0,00\n01/12/2026;Enorme;-9999999999999,00\n02/12/2026;Bien;-1,00\nTotal;;\n'); assert.deepEqual([p.items.length, p.unread], [1, 3]);
+});
+
+/** Fecha; hora o, si no hay, saldo; céntimos y texto. Calculados aparte a partir de esa clave. */
+const GOLDEN = ['bnk-1bkd641t1e4-0', 'bnk-1qjurbdigak-0', 'bnk-cm3sfybisf-0', 'bnk-gukmli1e3j-0', 'bnk-ljc1b87zxw-0', 'bnk-wysvsb1udn-0'];
+
+// ---------- Cada columna, con todos los nombres que se admiten ----------
+const row = async (/** @type {Record<string, string>} */ cells, o = {}) => plan(`${Object.keys(cells).join(';')}\n${Object.values(cells).join(';')}\n`, o), first = async (/** @type {Record<string, string>} */ cells) => (await row(cells)).items[0];
+const base = { Fecha: '03/12/2026', Concepto: 'Bar', Importe: '-5,00' };
+
+test('las columnas se reconocen por cualquiera de sus nombres', async () => {
+  for (const n of ['Started Date', 'Fecha de inicio', 'Fecha inicio', 'F. Operación', 'Fecha operación', 'Fecha de operación', 'F. VALOR', 'Fecha valor', 'Fecha  de   valor', 'FECHA', 'Date', 'Completed Date']) assert.deepEqual(brief(await row({ [n]: '03/12/2026', Concepto: 'Bar', Importe: '-5,00' })), [['2026-12-03', 'expense', 500, 'Bar', '']], n);
+  for (const n of ['Descripción', 'Description', 'Concepto']) assert.equal((await first({ Fecha: '03/12/2026', [n]: 'Bar', Importe: '-5,00' }))?.note, 'Bar', n);
+  for (const n of ['IMPORTE (€)', 'Importe(EUR)', 'Amount', 'Cantidad']) assert.equal((await first({ Fecha: '03/12/2026', Concepto: 'Bar', [n]: '-5,00' }))?.amount, 500, n);
+  for (const n of ['Comentario', 'Comment']) assert.equal((await first({ ...base, [n]: 'con Luis' })).note, 'Bar · con Luis', n);
+  for (const n of ['Fee', 'Comisión', 'Tarifa']) { assert.equal((await first({ ...base, [n]: '0,40' })).amount, 540, n); assert.equal((await first({ ...base, [n]: '' })).amount, 500, n); }
+  for (const n of ['Currency', 'Divisa', 'Moneda']) { assert.equal((await row({ ...base, [n]: 'USD' })).foreign, 1, n); for (const v of ['EUR', '€', 'Euro', 'euros', '']) assert.equal((await row({ ...base, [n]: v })).items.length, 1, `${n} ${v}`); }
+  for (const n of ['State', 'Estado']) assert.deepEqual([(await row({ ...base, [n]: 'Pendiente' })).pending, (await row({ ...base, [n]: 'Rechazado' })).void, (await row({ ...base, [n]: 'Completado' })).items.length], [1, 1, 1], n);
+  for (const n of ['Type', 'Tipo', 'Categoría', 'Category', 'Subcategoría', 'Subcategory']) { assert.equal((await first({ ...base, [n]: 'Traspaso' })).doubt, 'propio', n); assert.equal((await first({ ...base, [n]: 'Compra' })).doubt, '', n); }
+  for (const n of ['Saldo', 'Balance']) assert.notEqual((await first({ ...base, [n]: '10,00' })).id, (await first({ ...base, [n]: '20,00' })).id, n);
+});
+
+test('la compra se apunta el día en que se hizo, no el del cargo', async () => assert.equal((await first({ 'Completed Date': '05/12/2026', Fecha: '04/12/2026', 'F. Operación': '03/12/2026', Concepto: 'Bar', Importe: '-5,00' })).date, '2026-12-03'));
+
+test('sin una de las tres columnas, o con la cabecera demasiado abajo, no se reconoce', async () => {
+  for (const f of ['Concepto;Importe;Saldo\nBar;-1,00;3,00\n', 'Fecha;Importe;Saldo\n03/12/2026;-1,00;3,00\n', 'Fecha;Concepto;Saldo\n03/12/2026;Bar;3,00\n']) await assert.rejects(plan(f), /columnas de fecha/, f);
+  for (const h of ['Concepto;Fecha;Importe\nBar;03/12/2026;-1,00\n', 'Importe;Fecha;Concepto\n-1,00;03/12/2026;Bar\n']) assert.deepEqual(brief(await plan(h)), [['2026-12-03', 'expense', 100, 'Bar', '']]);
+  const after = (/** @type {number} */ n) => plan(`${'x;y;z\n'.repeat(n)}Fecha;Concepto;Importe\n03/12/2026;Bar;-1,00\n`); assert.equal((await after(59)).items.length, 1); await assert.rejects(after(60), /columnas de fecha/);
+});
+
+test('fechas con el mes delante, espacios de más, notas largas y el importe más alto', async () => {
+  assert.deepEqual((await plan('Fecha;Concepto;Importe\n12/03/2026;A;-1,00\n12/31/2026;B;-1,00\n')).items.map((x) => x.date), ['2026-12-31', '2026-12-03']); assert.equal((await first(base)).date, '2026-12-03', 'si no se puede saber, el día va delante');
+  assert.equal((await first({ ...base, Concepto: '  Bar   de \t la  esquina ' })).note, 'Bar de la esquina'); assert.equal((await first({ ...base, Concepto: 'x'.repeat(400) })).note.length, 300);
+  const top = (/** @type {number} */ n) => row({ ...base, Importe: `-${(n / 100).toFixed(2)}` }); assert.equal((await top(MAX_AMOUNT)).items[0].amount, MAX_AMOUNT); assert.deepEqual([(await top(MAX_AMOUNT + 1)).items.length, (await top(MAX_AMOUNT + 1)).unread], [0, 1]);
+});
+
+test('qué parece dinero que va de una cuenta propia a otra', async () => {
+  for (const s of ['Traspaso emitido', 'Traspasos', 'Top-Up by *0000', 'top up', 'Topup', 'Top-ups', 'Recarga', 'Recargas', 'Exchange to USD', 'Cambio de divisa', 'To EUR Pocket', 'Bolsillo viaje', 'Hucha', 'Saving', 'Savings', 'Cuenta NARANJA', 'Pago a Revolut']) assert.equal((await first({ ...base, Concepto: s })).doubt, 'propio', s);
+  for (const s of ['Laptop shop', 'Recargable', 'Bar', 'Revolution']) assert.equal((await first({ ...base, Concepto: s })).doubt, '', s);
+  assert.equal((await first({ 'Started Date': '2026-12-03 10:00:00', Description: 'Revolut fee refund', Amount: '5.00' })).doubt, '', 'en el fichero de Revolut su nombre no dice nada');
+});
+
+test('los identificadores no cambian nunca: si lo hicieran, volver a importar un fichero lo duplicaría todo', async () => {
+  const id = async (/** @type {string} */ date, balance = '50,00', amount = '-5,00') => (await first({ Fecha: date, Concepto: 'Café Sol', Importe: amount, Saldo: balance })).id;
+  assert.deepEqual([await id('2026-12-03'), await id('2026-12-03', ''), await id('2026-12-03 10:11:12'), await id('2026-12-03 9:05'), await id('2026-12-03 00:00:30'), await id('2026-12-03', '50,00', '5,00')], GOLDEN);
+  for (const t of ['0:00', '00:00', '00:00:00']) assert.equal(await id(`2026-12-03 ${t}`), GOLDEN[0], t); assert.equal(await id('2026-12-03 10:11:12', '99,00'), GOLDEN[2], 'con hora, el saldo no cuenta'); assert.equal(new Set(GOLDEN).size, 6);
+  const three = (await plan(`Fecha;Concepto;Importe\n${'03/12/2026;Metro;-1,50\n'.repeat(3)}`)).items.map((x) => x.id); assert.deepEqual(three.map((x) => x.replace(/^bnk-\w+/, '')), ['-0', '-1', '-2']); assert.equal(new Set(three.map((x) => x.slice(0, -2))).size, 1);
+});
+
+test('salen de lo más nuevo a lo más viejo, y dentro del día en el orden del banco', async () => assert.deepEqual((await plan(`Fecha;Concepto;Importe\n${['02;a', '04;b', '01;c', '04;d', '03;e', '02;f'].map((x) => `${x.replace(';', '/12/2026;')};-1,00\n`).join('')}`)).items.map((x) => x.note), ['b', 'd', 'e', 'a', 'f', 'c']));
+
+test('un movimiento tapa la fila más cercana en el tiempo, y una transferencia vale en los dos sentidos', async () => {
+  const f = 'Fecha;Concepto;Importe\n05/12/2026;lejos;-9,00\n03/12/2026;cerca;-9,00\n01/12/2026;antes;-9,00\n', m = { id: 'm', type: 'expense', amount: 900, date: '2026-12-03', account: 'c' }, hit = async (/** @type {any[]} */ movements) => (await plan(f, { movements })).items.filter((x) => x.doubt).map((x) => `${x.note} ${x.doubt}`);
+  assert.deepEqual(await hit([m]), ['cerca repetido']); assert.deepEqual(await hit([m, { ...m, id: 'n', date: '2026-12-06' }]), ['lejos repetido', 'cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'transfer' }]), ['cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'income' }]), []);
 });
