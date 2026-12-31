@@ -18,6 +18,8 @@ export function loadConfig(env = process.env) {
     loginMaxAttempts: int(env.LOGIN_MAX_ATTEMPTS, 8),
     loginWindowMs: int(env.LOGIN_WINDOW_MS, 15 * 60_000),
     signupMaxPerHour: int(env.SIGNUP_MAX_PER_HOUR, 20),
+    /** Dónde está Ogacount. Lo fija quien administra el servidor: nadie puede hacer que se conecte a otro sitio. */
+    ogacountUrl: (env.OGACOUNT_URL || 'http://host.docker.internal:4500').replace(/\/+$/, ''),
     backupsKept: int(env.MIGRATION_BACKUPS, 5),
   };
 }

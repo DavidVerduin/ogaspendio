@@ -8,7 +8,7 @@ import { tagsOf } from '@shared/src/stats.js';
 import { Look } from './look';
 import { Session } from './session';
 
-export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; }
+export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; /** Repartido con Ogacount: el gasto de allí y su total. */ shared?: string | null; whole?: number | null; }
 export interface Rule { id: string; type: Movement['type']; amount: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
 export interface Budget { id: string; tag: string; amount: number; }
 export interface Tag { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
@@ -79,7 +79,8 @@ export class Data {
   private async write<T>(fn: () => Promise<T>) { this.saving.update((n) => n + 1); try { return await fn(); } finally { this.saving.update((n) => n - 1); this.paint(); this.poke(); } }
   /** Aplica el tema guardado, salvo que se esté guardando otro: lo que llega de fuera no debe pisar lo que se acaba de elegir. */
   private paint() { const t = this.prefs().theme; if (t && !this.saving()) this.look.set(t); }
-  run(changes: Change[]) { return this.write(() => this.engine!.run(changes)); }
+  /** `track: false`: «Deshacer» no lo tiene en cuenta. Para lo que también cambia algo fuera de aquí. */
+  run(changes: Change[], o: { track?: boolean } = {}) { return this.write(() => this.engine!.run(changes, o)); }
   undo(force = false) { return this.write(() => this.engine!.undo({ force })); }
   redo(force = false) { return this.write(() => this.engine!.redo({ force })); }
   undoGroup(group: string, o: { force?: boolean; ops?: Op[] } = {}) { return this.write(() => this.engine!.undoGroup(group, o)); }

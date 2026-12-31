@@ -4,6 +4,7 @@ import express from 'express';
 import { createAdminRouter } from './admin.js';
 import { createAuth } from './auth.js';
 import { fail } from './lib/util.js';
+import { createOgacount } from './ogacount.js';
 import { createSync } from './sync.js';
 import { createUsage } from './usage.js';
 
@@ -46,6 +47,7 @@ export function createApp({ db, config, log = console }) {
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, auth }));
   app.use('/api', createSync({ db }));
   app.use('/api', createUsage({ db }));
+  app.use('/api', createOgacount({ db, config }));
   app.use('/api', () => fail(404, 'No existe'));
 
   if (fs.existsSync(config.staticDir)) {
@@ -57,9 +59,9 @@ export function createApp({ db, config, log = console }) {
 
   app.use((err, _req, res, _next) => {
     const status = err.status || err.statusCode || 500;
-    if (status >= 500) log.error('[http]', err);
+    if (status >= 500 && !err.expose) log.error('[http]', err);
     const message = err.type === 'entity.parse.failed' ? 'JSON inválido' : err.type === 'entity.too.large' ? 'Demasiado grande' : err.message;
-    res.status(status).json({ error: status >= 500 ? 'Error interno' : message });
+    res.status(status).json({ error: status >= 500 && !err.expose ? 'Error interno' : message });
   });
   return app;
 }

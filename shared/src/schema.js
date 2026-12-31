@@ -20,6 +20,8 @@ const one = (...l) => (v) => l.includes(v);
 const maybe = (c) => (v) => v === null || c(v);
 const bool = one(true, false), color = (/** @type {unknown} */ v) => typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v), icon = (/** @type {unknown} */ v) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
 const ref = (/** @type {unknown} */ v) => typeof v === 'string' && ID.test(v);
+/** «grupo/gasto» de Ogacount. @type {Check} */
+const link = (v) => typeof v === 'string' && /^[\w-]{1,64}\/[\w-]{1,64}$/.test(v);
 export const MAX_TAGS = 20;
 /** Sin repetir. El primero da el icono y el color. @type {Check} */
 const refs = (v) => Array.isArray(v) && v.length <= MAX_TAGS && v.every(ref) && new Set(v).size === v.length;
@@ -29,8 +31,9 @@ const refs = (v) => Array.isArray(v) && v.length <= MAX_TAGS && v.every(ref) && 
  * @type {Record<string, { fields: Record<string, Check>, required: string[], refs: Record<string, string> }>}
  */
 export const SCHEMA = {
+  // `shared` y `whole`: repartido con Ogacount. Qué gasto es allí y cuánto suma en total; `amount` es solo mi parte.
   movement: {
-    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), tags: refs, account: ref, toAccount: maybe(ref), note: text(0, 300), rule: maybe(ref) },
+    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), tags: refs, account: ref, toAccount: maybe(ref), note: text(0, 300), rule: maybe(ref), shared: maybe(link), whole: maybe(int(1, MAX_AMOUNT)) },
     required: ['type', 'amount', 'date', 'account'], refs: { tags: 'tag', account: 'account', toAccount: 'account', rule: 'rule' },
   },
   // Qué se repite y cuándo. `from`: no se apunta nada anterior, para que cambiar el calendario o reanudar no rellene el pasado.
