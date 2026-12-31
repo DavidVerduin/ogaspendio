@@ -22,8 +22,9 @@ test('modificar, cancelar, borrar, deshacer y corregir', async ({ browser }, inf
 });
 
 test('sin conexión se guarda y se envía después; un fallo del servidor no estorba al apuntar', async ({ browser }, info) => {
-  const { page, ctx, errors } = await newUser(browser, info); const { items } = listen(page); await page.goto('/'); await expect(synced(page)).toBeVisible(); await page.waitForLoadState('networkidle'); await ctx.route('**/api/usage', (r) => r.fulfill({ status: 500, body: '{}' })); const failed = page.waitForResponse((r) => r.url().endsWith('/api/usage') && r.status() === 500); await spend(page, '5', 'Casa'); await failed; await ctx.unroute('**/api/usage');
-  await ctx.setOffline(true); await spend(page, '6', 'Ocio'); items.length = 0; await ctx.setOffline(false); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => new Set(items.map((i) => i.id)).size).toBe(2); await expect(synced(page)).toBeVisible(); expect(errors).toEqual([]);
+  const { page, ctx, errors } = await newUser(browser, info); const { items } = listen(page); await page.goto('/'); await expect(synced(page)).toBeVisible(); await page.waitForLoadState('networkidle'); await ctx.route('**/api/usage', (r) => r.fulfill({ status: 500, body: '{}' })); const failed = page.waitForResponse((r) => r.url().endsWith('/api/usage') && r.status() === 500); await spend(page, '5', 'Casa'); await failed;
+  // Primero se corta la red: al salir de la pantalla se intenta otra vez, y sin el fallo ni el corte el primero se enviaría ya.
+  await ctx.setOffline(true); await ctx.unroute('**/api/usage'); await spend(page, '6', 'Ocio'); items.length = 0; await ctx.setOffline(false); await page.evaluate(() => dispatchEvent(new Event('online'))); await expect.poll(() => new Set(items.map((i) => i.id)).size).toBe(2); await expect(synced(page)).toBeVisible(); expect(errors).toEqual([]);
 });
 
 test('se puede desactivar, y entonces no se envía nada', async ({ browser }, info) => {
