@@ -121,3 +121,10 @@ test('un movimiento tapa la fila más cercana en el tiempo, y solo si va en el m
   const f = 'Fecha;Concepto;Importe\n05/12/2026;lejos;-9,00\n03/12/2026;cerca;-9,00\n01/12/2026;antes;-9,00\n', m = { id: 'm', type: 'expense', amount: 900, date: '2026-12-03', account: 'c' }, hit = async (/** @type {any[]} */ movements) => (await plan(f, { movements })).items.filter((x) => x.doubt).map((x) => `${x.note} ${x.doubt}`);
   assert.deepEqual(await hit([m]), ['cerca repetido']); assert.deepEqual(await hit([m, { ...m, id: 'n', date: '2026-12-06' }]), ['lejos repetido', 'cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'income' }]), []);
 });
+
+test('lo corregido antes de importar entra corregido, con el identificador del fichero', async () => {
+  const { items } = await plan(REVOLUT), edit = { amount: 123, date: '2026-12-19', note: 'Cena', type: /** @type {const} */ ('expense'), tags: ['cat-ocio'] };
+  const [made, kept] = bankChanges([items[1], { ...items[0], edit }], 'cuenta-1', 7); assert.deepEqual(made, { do: 'create', entity: 'movement', id: items[0].id, fields: { ...edit, at: 7, account: 'cuenta-1', toAccount: null } }); assert.deepEqual(/** @type {any} */ (kept).fields.tags, []);
+  assert.deepEqual(bankChanges([{ ...items[0], back: true, edit: { note: 'Otra' } }], 'cuenta-1', 7), [{ do: 'set', entity: 'movement', id: items[0].id, fields: { note: 'Otra', account: 'cuenta-1' } }]);
+  assert.equal((await plan(REVOLUT, { state: (id) => (id === items[0].id ? 'alive' : null) })).items.some((x) => x.id === items[0].id), false, 'no se propone otra vez');
+});

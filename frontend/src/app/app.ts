@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { Incoming } from './core/incoming';
 import { Look } from './core/look';
 import { Pwa } from './core/pwa';
 import { Toast } from './core/toast';
@@ -16,7 +17,7 @@ export class App {
   private readonly router = inject(Router);
   readonly toast = inject(Toast); private readonly look = inject(Look); private readonly trail = inject(Trail); private readonly box = viewChild.required<ElementRef<HTMLElement>>('box');
   constructor() {
-    void inject(Pwa).start();
+    void inject(Pwa).start(); inject(Incoming).start();
     // El botón «atrás» de Android pregunta aquí: cierra lo último que se abrió, vuelve a la pantalla anterior o deja la aplicación en segundo plano.
     Object.assign(window, { ogaBack: () => { const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return 'hecho'; } return /^\/(entrar)?([?#]|$)/.test(this.router.url) ? 'fuera' : 'atras'; } });
     // Popover: se vuelve a abrir con cada aviso para quedar por encima de los diálogos modales.

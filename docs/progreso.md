@@ -35,7 +35,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T30 | Rediseño visual (#58) | Pendiente |
 | T31 | Tutorial sobre la propia aplicación (#59) | Pendiente, después de T30 |
 | T32 | Aplicación para Android (#60) | Fusionada |
-| T33 | Abrir con Ogaspendio el fichero del banco (#61) | Pendiente, después de T32 |
+| T33 | Abrir con Ogaspendio el fichero del banco (#61) | Fusionada |
 
 ## Qué falta
 **T18 necesita al menos dos semanas de uso real**, y se empieza a medir cuando T16 llega al servidor. Al retomarla:
@@ -47,6 +47,6 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`, y en `.env` `OGA_TRUST_PROXY` con la dirección de la puerta de enlace de la red de Docker de Ogaspendio (`docker network inspect ogaspendio_default`): sin ella no se cree a ningún proxy y la cookie no se marca como segura. Sin esto la aplicación funciona en la red local, pero no se instala ni se abre sin conexión.
 - Instalar la aplicación de Android en su móvil (`wiki/instalar.md`) y guardar fuera del servidor una copia de la clave de firma: sin ella no se podría actualizar sin desinstalarla.
 - Con HTTPS activo, instalar la web en el ordenador y abrirla en modo avión: es lo único de T01 y T09 que los tests no pueden comprobar.
-- Importar un fichero real de Revolut y otro de ING en *Movimientos → Banco*: los formatos salen de la documentación pública y solo se han probado con ficheros inventados. Si alguno no se reconoce, basta con ver su fila de cabecera.
+- Importar un fichero real de Revolut y otro de ING, en *Movimientos → Banco* o abriéndolos con la aplicación de Android: los formatos salen de la documentación pública y solo se han probado con ficheros inventados. Si alguno no se reconoce, basta con ver su fila de cabecera.
 - Entrar en Ogacount desde *Ajustes → Ogacount*, y probar a repartir y a sincronizar con un grupo real.
 - Exportar un CSV de Monefy e importarlo en *Ajustes → Importar y exportar*: solo se ha probado con ficheros de ejemplo.

@@ -1,5 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <instrumentation android:name="ayudante.Screen" android:targetPackage="io.github.davidverduin.ogaspendio.ayudante" />
-    <application android:label="Ayudante de pruebas" />
+    <instrumentation android:name="ayudante.Share" android:targetPackage="io.github.davidverduin.ogaspendio.ayudante" />
+    <application android:label="Ayudante de pruebas">
+        <provider android:name="ayudante.Bank" android:authorities="io.github.davidverduin.ogaspendio.ayudante.banco" android:exported="false" android:grantUriPermissions="true" />
+        <!-- Otra que también admite CSV: con una sola candidata, Android la abre sin preguntar. -->
+        <activity android:name="android.app.Activity" android:label="Otra aplicación" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/csv" />
+            </intent-filter>
+        </activity>
+    </application>
 </manifest>
