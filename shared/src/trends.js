@@ -1,5 +1,5 @@
 /** Evolución por meses y comparación entre dos periodos. Todo en céntimos y calculado de los movimientos. */
-import { byCategory, periodOf, shiftPeriod, within } from './stats.js';
+import { byTag, periodOf, shiftPeriod, within } from './stats.js';
 
 /** @typedef {import('./stats.js').Move} Move */
 
@@ -24,11 +24,11 @@ export function pair(date, back, now) {
   const same = prev.from.slice(0, 8) + now.slice(8);
   return { cur: { from: cur.from, to: now }, prev: { from: prev.from, to: same < prev.to ? same : prev.to }, partial };
 }
-/** Diferencias por categoría, de mayor a menor cambio. @param {Move[]} list @param {string} type @param {{ from: string, to: string }} cur @param {{ from: string, to: string }} prev */
+/** Diferencias por tag, de mayor a menor cambio. @param {Move[]} list @param {string} type @param {{ from: string, to: string }} cur @param {{ from: string, to: string }} prev */
 export function compare(list, type, cur, prev) {
-  const [a, b] = [cur, prev].map((p) => new Map(byCategory(within(list, p), type).map((x) => [x.category, x.amount])));
-  return [...new Set([...a.keys(), ...b.keys()])].map((category) => { const now = a.get(category) ?? 0, before = b.get(category) ?? 0; return { category, now, before, diff: now - before }; })
-    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || y.now - x.now || ((x.category ?? '') < (y.category ?? '') ? -1 : 1));
+  const [a, b] = [cur, prev].map((p) => new Map(byTag(within(list, p), type).map((x) => [x.tag, x.amount])));
+  return [...new Set([...a.keys(), ...b.keys()])].map((tag) => { const now = a.get(tag) ?? 0, before = b.get(tag) ?? 0; return { tag, now, before, diff: now - before }; })
+    .sort((x, y) => Math.abs(y.diff) - Math.abs(x.diff) || y.now - x.now || ((x.tag ?? '') < (y.tag ?? '') ? -1 : 1));
 }
 /** Tope del eje: 1, 2 o 5 por una potencia de diez, para que las marcas sean redondas. @param {number} max céntimos */
 export function niceMax(max) {

@@ -6,7 +6,7 @@ import { Data } from './data';
 import { Toast } from './toast';
 import { Usage } from './usage';
 
-const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', category: 'Categoría', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivada', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema', usage: 'Medición de uso', tutorial: 'Tutorial visto', start: 'Desde', from: 'Apuntar desde', end: 'Hasta', unit: 'Se repite cada', every: 'Cada cuántos', paused: 'En pausa', rule: 'Recurrente' };
+const FIELDS: Record<string, string> = { amount: 'Importe', date: 'Fecha', tags: 'Tags', tag: 'Tag', account: 'Cuenta', toAccount: 'Cuenta de destino', note: 'Nota', type: 'Tipo', name: 'Nombre', color: 'Color', icon: 'Icono', archived: 'Archivado', initial: 'Saldo inicial', order: 'Orden', kind: 'Tipo', theme: 'Tema', usage: 'Medición de uso', tutorial: 'Tutorial visto', start: 'Desde', from: 'Apuntar desde', end: 'Hasta', unit: 'Se repite cada', every: 'Cada cuántos', paused: 'En pausa', rule: 'Recurrente' };
 export const fieldName = (f: string) => FIELDS[f] ?? f;
 
 /** Deshacer y rehacer con su aviso. Si pisaría un cambio posterior, enseña los dos valores y pregunta. */
@@ -37,10 +37,13 @@ export class Undo {
   question(clash: { field: string; current: any; target: any }[]) {
     return `Esto se cambió después:\n${clash.map((c) => `• ${fieldName(c.field)}: ahora ${this.value(c.field, c.current)}, quedaría ${this.value(c.field, c.target)}`).join('\n')}\n¿Deshacer de todas formas?`;
   }
+  /** Nombres de uno o varios tags, aunque se hayan borrado. */
+  names(ids?: string | string[] | null) { return [ids ?? []].flat().map((id) => this.data.peek(id)?.name).filter(Boolean).join(', '); }
   value(field: string, v: any): string {
-    if (v === null || v === undefined || v === '') return '(vacío)';
+    if (v === null || v === undefined || v === '' || v.length === 0) return '(vacío)';
     if (field === 'amount' || field === 'initial') return euros(v);
-    if (field === 'category' || field === 'account' || field === 'toAccount') return this.data.get(v)?.name ?? '(borrada)';
+    if (field === 'tags' || field === 'tag') return this.names(v) || '(borrado)';
+    if (field === 'account' || field === 'toAccount') return this.data.get(v)?.name ?? '(borrada)';
     if (['date', 'start', 'from', 'end'].includes(field)) return v.split('-').reverse().join('/');
     if (typeof v === 'boolean') return v ? 'sí' : 'no';
     if (field === 'type' || field === 'kind') return ({ expense: 'gasto', income: 'ingreso', transfer: 'transferencia' } as Record<string, string>)[v] ?? v;

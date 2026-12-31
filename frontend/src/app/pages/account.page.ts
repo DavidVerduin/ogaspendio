@@ -18,7 +18,7 @@ import { Topbar } from '../ui/topbar';
       <label class="field"><span>Contraseña nueva (mínimo 8 caracteres)</span><input name="n" type="password" [(ngModel)]="next" autocomplete="new-password" required></label>
       <p class="small muted">Al cambiarla se cierran tus sesiones en otros dispositivos.</p><button class="btn">Cambiar contraseña</button></form>
     <section class="panel"><h2>Medición de uso</h2><label class="check"><input type="checkbox" [checked]="usage.on()" (change)="usage.set($any($event.target).checked)">Medir cómo uso la aplicación</label>
-      <p class="small muted">Registra cuánto se tarda en apuntar y qué botones y campos se usan, para hacerlo más rápido. Nunca guarda importes, notas ni nombres de categorías o cuentas. Se queda en este servidor y el detalle se borra a los 180 días. Como somos pocos usuarios, quien administra podría deducir de quién es cada dato.</p></section>
+      <p class="small muted">Registra cuánto se tarda en apuntar y qué botones y campos se usan, para hacerlo más rápido. Nunca guarda importes, notas ni nombres de tags o cuentas. Se queda en este servidor y el detalle se borra a los 180 días. Como somos pocos usuarios, quien administra podría deducir de quién es cada dato.</p></section>
     <button class="btn danger" (click)="out()"><ui-icon name="out"/>Cerrar sesión</button></main>`,
 })
 export class AccountPage {

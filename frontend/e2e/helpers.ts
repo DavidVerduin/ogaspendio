@@ -1,7 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, Browser, BrowserContext, expect, Page, test as base, TestInfo } from '@playwright/test';
 import { stampOf } from '../../shared/src/hlc.js';
-import { createOp, editOp } from '../../shared/src/ops.js';
+import { createOp, editOp, OP_VERSION } from '../../shared/src/ops.js';
 import { PREFS_ID } from '../../shared/src/schema.js';
 
 const opened: BrowserContext[] = [];
@@ -27,7 +27,7 @@ export async function newUser(browser: Browser, info: TestInfo, name = 'Oga', tu
   expect(r.status()).toBe(201);
   if (!tutorial) {
     const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), op = editOp({ id: PREFS_ID, entity: 'prefs', created: true, fields: {}, stamps: {}, edits: {}, del: null }, { tutorial: true }, { id: uniq('op-'), group, stamp: stampOf(Date.now(), 0, device) });
-    const s = await d.ctx.request.post('/api/sync', { data: { device, cursor: 0, groups: [{ group, ops: [op] }] } }); expect(s.ok()).toBe(true); expect((await s.json()).acks[0].error).toBeUndefined();
+    const s = await d.ctx.request.post('/api/sync', { data: { v: OP_VERSION, device, cursor: 0, groups: [{ group, ops: [op] }] } }); expect(s.ok()).toBe(true); expect((await s.json()).acks[0].error).toBeUndefined();
   }
   return { ...d, username };
 }
@@ -54,14 +54,14 @@ export async function amount(page: Page, keys: string) {
   for (const k of keys) await page.getByRole('group', { name: 'Teclado de importes' }).getByRole('button', { name: names[k] ?? k, exact: true }).click();
 }
 /** Apunta un gasto (o ingreso) desde el inicio, con los mismos toques que una persona. */
-export async function spend(page: Page, keys: string, category: string, kind = 'gasto') {
-  await page.getByRole('link', { name: `Apuntar ${kind}` }).click(); await amount(page, keys); await page.getByRole('button', { name: category, exact: true }).click();
+export async function spend(page: Page, keys: string, tag: string, kind = 'gasto') {
+  await page.getByRole('link', { name: `Apuntar ${kind}` }).click(); await amount(page, keys); await page.getByRole('button', { name: tag, exact: true }).click();
   await expect(page.getByText(/ guardado$/)).toBeVisible(); await expect(page).not.toHaveURL(/nuevo/);
 }
 /** Mete movimientos por la API de sincronización, como otro dispositivo. Mucho más rápido que apuntarlos uno a uno. */
-export async function seed(api: APIRequestContext, list: { amount: number; date: string; category?: string; type?: string; note?: string; account?: string }[]) {
+export async function seed(api: APIRequestContext, list: { amount: number; date: string; tags?: string[]; type?: string; note?: string; account?: string }[]) {
   const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), at = Date.now();
-  const ops = list.map((m, i) => createOp('movement', uniq('mov-'), { type: 'expense', account: 'cuenta-efectivo', category: m.type === 'income' ? 'cat-nomina' : 'cat-ocio', at: at + i, note: '', ...m }, { id: uniq('op-'), group, stamp: stampOf(at, i, device) }));
-  const r = await api.post('/api/sync', { data: { device, cursor: 0, groups: [{ group, ops }] } }); expect(r.ok()).toBe(true); expect((await r.json()).acks[0].error).toBeUndefined();
+  const ops = list.map((m, i) => createOp('movement', uniq('mov-'), { type: 'expense', account: 'cuenta-efectivo', tags: [m.type === 'income' ? 'cat-nomina' : 'cat-ocio'], at: at + i, note: '', ...m }, { id: uniq('op-'), group, stamp: stampOf(at, i, device) }));
+  const r = await api.post('/api/sync', { data: { v: OP_VERSION, device, cursor: 0, groups: [{ group, ops }] } }); expect(r.ok()).toBe(true); expect((await r.json()).acks[0].error).toBeUndefined();
   return ops.map((o) => o.entityId);
 }

@@ -63,7 +63,7 @@ test('primera carga lenta o sin red: lo dice, y al llegar los datos se puede apu
   const { page, ctx } = await newUser(browser, info); let mode: 'espera' | 'corta' | 'pasa' = 'espera'; const held: (() => void)[] = [];
   await ctx.route('**/api/sync', async (r) => { if (mode === 'espera') await new Promise<void>((ok) => held.push(ok)); if (mode === 'corta') await r.abort(); else await r.continue(); });
   await page.goto('/'); await expect(page.getByText('Preparando…').filter({ visible: true }).first()).toBeVisible(); await expect(synced(page)).toHaveCount(0);
-  await page.getByRole('link', { name: 'Apuntar gasto' }).click(); await amount(page, '4'); await expect(page.getByText('Preparando tus categorías…')).toBeVisible();
+  await page.getByRole('link', { name: 'Apuntar gasto' }).click(); await amount(page, '4'); await expect(page.getByText('Preparando tus tags…')).toBeVisible();
   mode = 'corta'; held.splice(0).forEach((f) => f()); await expect(page.getByText(/La primera vez hace falta conexión/)).toBeVisible(); await shot(page, info, '06-primera-vez');
   mode = 'pasa'; await page.getByRole('button', { name: 'Reintentar' }).click(); await page.getByRole('button', { name: 'Ocio', exact: true }).click(); await expect(page.locator('move-row').getByRole('link', { name: /Ocio.*−4,00/ })).toBeVisible();
 });

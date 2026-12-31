@@ -17,8 +17,8 @@ test('un importe o una nota se rechazan, y con ellos todo el envío', async (t) 
   const s = await start(t), c = await s.user('oga'); for (const items of [undefined, [], 'x', Array(101).fill(A(1)), [A(1), A(2, { amount: 1250 })], [A(1, { note: 'pan' })], [A(1, { steps: [{ c: 'nota', a: 'fill', t: 1, n: 1, v: 'pan' }] })]]) assert.equal((await c.post('/api/usage', { items })).status, 400); assert.equal(rows(s).length, 0);
 });
 test('quien la desactiva no deja rastro', async (t) => {
-  const s = await start(t), c = await s.user('oga'), dev = 'dispositivo1', m = (i, group) => ({ id: `operacion-${i}`, group, stamp: stampOf(Date.now(), i, dev) }); await c.post('/api/sync', { device: dev, cursor: null, groups: [] });
-  const rec = JSON.parse(s.db.get("SELECT body FROM records WHERE id='preferencias'").body), off = editOp(rec, { usage: false }, m(1, 'grupo-1')), on = editOp(applyOp(rec, off), { usage: true }, m(2, 'grupo-2')); const send = (op) => c.post('/api/sync', { device: dev, cursor: 0, groups: [{ group: op.group, ops: [op] }] });
+  const s = await start(t), c = await s.user('oga'), dev = 'dispositivo1', m = (i, group) => ({ id: `operacion-${i}`, group, stamp: stampOf(Date.now(), i, dev) }); await c.post('/api/sync', { v: 2, device: dev, cursor: null, groups: [] });
+  const rec = JSON.parse(s.db.get("SELECT body FROM records WHERE id='preferencias'").body), off = editOp(rec, { usage: false }, m(1, 'grupo-1')), on = editOp(applyOp(rec, off), { usage: true }, m(2, 'grupo-2')); const send = (op) => c.post('/api/sync', { v: 2, device: dev, cursor: 0, groups: [{ group: op.group, ops: [op] }] });
   assert.equal((await send(off)).body.acks[0].error, undefined); assert.deepEqual((await c.post('/api/usage', { items: [A(1)] })).body, { stored: 0 }); assert.equal(rows(s).length, 0); await send(on); assert.deepEqual((await c.post('/api/usage', { items: [A(1)] })).body, { stored: 1 }); assert.ok(createOp);
 });
 test('pasado el plazo queda el total por día y se borra el detalle', async (t) => {

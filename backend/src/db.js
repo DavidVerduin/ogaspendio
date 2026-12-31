@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { fileURLToPath } from 'node:url';
+import { upgradeConflicts, upgradeOp, upgradeRec } from '../../shared/src/upgrade.js';
 
 const MIGRATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations');
 
@@ -38,6 +39,10 @@ export function openDb(file, { backups = 5, migrations = MIGRATIONS } = {}) {
     },
     close: () => raw.close(),
   };
+
+  // Las migraciones que cambian lo guardado en JSON usan el mismo código que el dispositivo.
+  const json = (name, fn) => raw.function(name, { deterministic: true, varargs: true }, (...a) => JSON.stringify(fn(...a.map((x) => JSON.parse(x)))));
+  json('subir_op', upgradeOp); json('subir_registro', upgradeRec); json('subir_choques', (op, l) => upgradeConflicts(op.entity, l));
 
   raw.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL)');
   const done = new Set(db.all('SELECT version FROM schema_migrations').map((r) => r.version));

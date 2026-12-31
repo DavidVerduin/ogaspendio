@@ -6,7 +6,7 @@ import { PICKABLE } from './icons';
 const COLORS: [string, string][] = [['#2e9e6b', 'Verde'], ['#6fa83a', 'Lima'], ['#9a8b2f', 'Oliva'], ['#e0a526', 'Mostaza'], ['#e8703a', 'Naranja'], ['#d9506b', 'Rojo'], ['#e2679f', 'Rosa'], ['#b553c4', 'Magenta'], ['#7a6ad8', 'Violeta'], ['#4a7fd6', 'Azul'], ['#2ba5b5', 'Turquesa'], ['#8a6d4f', 'Marrón'], ['#6f7c86', 'Gris'], ['#34454f', 'Pizarra']];
 /** Cómo se llama cada icono, en el mismo orden que PICKABLE: lo leen los lectores de pantalla. */
 const NAMES = 'Compra,Restaurante,Pizza,Café,Cerveza,Helado,Casa,Sofá,Luz,Agua,Gas,Wifi,Teléfono,Recibo,Obras,Reparaciones,Autobús,Tren,Coche,Gasolina,Bicicleta,Avión,Salud,Médico,Medicinas,Gimnasio,Peluquería,Ropa,Bolsa,Cine,Música,Auriculares,Videojuegos,Entradas,Libros,Estudios,Arte,Fotografía,Ordenador,Regalo,Tarta,Bebé,Familia,Mascotas,Flores,Plantas,Varios,Trabajo,Hucha,Monedas,Mano con monedas,Billete,Inversión,Banco,Cartera,Tarjeta'.split(',');
-/** Color e icono de una categoría o de una cuenta. */
+/** Color e icono de un tag o de una cuenta. */
 @Component({
   selector: 'look-picker', imports: [Icon], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<div class="colors" role="radiogroup" aria-label="Color">@for (c of colors; track c[0]) { <button type="button" role="radio" [attr.aria-checked]="color() === c[0]" [attr.aria-label]="c[1]" [style.background]="c[0]" (click)="color.set(c[0])"></button> }</div>

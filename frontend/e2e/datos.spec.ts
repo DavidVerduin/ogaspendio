@@ -7,9 +7,9 @@ const CSV = 'date,account,category,amount,currency,converted amount,currency,des
 
 test('importar enseña antes qué hará, no duplica y se deshace entero', async ({ browser }, info) => {
   const { page, username, errors } = await newUser(browser, info); await page.clock.setFixedTime(new Date('2026-12-26T12:00:00+01:00')); await page.goto('/datos'); await page.waitForLoadState('networkidle'); await pick(page, 'nombre,edad\nAna,3'); await expect(page.getByRole('alert')).toContainText('falta la columna «fecha»');
-  await pick(page, CSV); await expect(page.getByText('3 movimientos nuevos')).toBeVisible(); await expect(page.getByText('Se crearán 1 categoría y 1 cuenta.')).toBeVisible(); await expect(page.getByText('1 fila no se puede leer')).toBeVisible(); await shot(page, info, '11-importar'); await page.getByRole('button', { name: 'Importar', exact: true }).click(); await expect(page.locator('move-row')).toHaveCount(3); await expect(page.locator('.count')).toContainText('+761,94'); await expect(synced(page)).toBeVisible();
+  await pick(page, CSV); await expect(page.getByText('3 movimientos nuevos')).toBeVisible(); await expect(page.getByText('Se crearán 1 tag y 1 cuenta.')).toBeVisible(); await expect(page.getByText('1 fila no se puede leer')).toBeVisible(); await shot(page, info, '11-importar'); await page.getByRole('button', { name: 'Importar', exact: true }).click(); await expect(page.locator('move-row')).toHaveCount(3); await expect(page.locator('.count')).toContainText('+761,94'); await expect(synced(page)).toBeVisible();
   const b = await device(browser, info, username); await b.page.goto('/datos'); await expect(b.page.getByText('Exportar 3 movimientos')).toBeVisible(); await pick(b.page, CSV); await expect(b.page.getByText('3 ya estaban importados')).toBeVisible(); await expect(b.page.getByRole('button', { name: 'Importar', exact: true })).toHaveCount(0);
-  await page.getByRole('button', { name: 'Deshacer' }).click(); await expect(page.locator('move-row')).toHaveCount(0); await page.goto('/categorias'); await expect(page.locator('.c')).toHaveCount(12); expect(errors).toEqual([]);
+  await page.getByRole('button', { name: 'Deshacer' }).click(); await expect(page.locator('move-row')).toHaveCount(0); await page.goto('/tags'); await expect(page.locator('.c')).toHaveCount(12); expect(errors).toEqual([]);
 });
 
 test('exportar y volver a importar en otra cuenta', async ({ browser }, info) => {
@@ -18,7 +18,7 @@ test('exportar y volver a importar en otra cuenta', async ({ browser }, info) =>
 });
 
 test('fechas dudosas y codificación antigua', async ({ browser }, info) => {
-  const { page } = await newUser(browser, info); await page.goto('/datos'); await page.waitForLoadState('networkidle'); await pick(page, Buffer.from('fecha;categoría;importe\n01/02/2026;Educación;-1,50', 'latin1')); await expect(page.getByText('1 feb 2026').first()).toBeVisible(); await page.getByLabel('Mes/día/año').check(); await expect(page.getByText('2 ene 2026').first()).toBeVisible(); await page.getByRole('button', { name: 'Importar', exact: true }).click(); await expect(page).toHaveURL(/movimientos/); await page.goto('/categorias'); await expect(page.getByRole('link', { name: 'Educación' })).toBeVisible();
+  const { page } = await newUser(browser, info); await page.goto('/datos'); await page.waitForLoadState('networkidle'); await pick(page, Buffer.from('fecha;categoría;importe\n01/02/2026;Educación;-1,50', 'latin1')); await expect(page.getByText('1 feb 2026').first()).toBeVisible(); await page.getByLabel('Mes/día/año').check(); await expect(page.getByText('2 ene 2026').first()).toBeVisible(); await page.getByRole('button', { name: 'Importar', exact: true }).click(); await expect(page).toHaveURL(/movimientos/); await page.goto('/tags'); await expect(page.getByRole('link', { name: 'Educación' })).toBeVisible();
 });
 
 test('una importación grande no bloquea y llega al otro dispositivo', async ({ browser }, info) => {

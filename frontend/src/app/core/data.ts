@@ -7,12 +7,12 @@ import { PREFS_ID } from '@shared/src/schema.js';
 import { Look } from './look';
 import { Session } from './session';
 
-export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; }
-export interface Rule { id: string; type: Movement['type']; amount: number; category: string | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
-export interface Budget { id: string; category: string; amount: number; }
-export interface Category { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
+export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; }
+export interface Rule { id: string; type: Movement['type']; amount: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
+export interface Budget { id: string; tag: string; amount: number; }
+export interface Tag { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
 export interface Account { id: string; name: string; icon: string; color: string; initial?: number; order?: number; archived?: boolean; }
-export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'error';
+export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'old' | 'error';
 
 const byOrder = <T extends { order?: number; name: string }>(l: T[]) => [...l].sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6) || a.name.localeCompare(b.name, 'es'));
 /** Nombre legible del dispositivo, para el histórico. */
@@ -39,8 +39,8 @@ export class Data {
   private readonly list = <T>(entity: string) => computed(() => { this.tick(); return (this.engine?.all(entity) ?? []) as T[]; });
 
   readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule'); readonly budgets = this.list<Budget>('budget');
-  private readonly cats = this.list<Category>('category'); private readonly accs = this.list<Account>('account');
-  readonly categories = computed(() => byOrder(this.cats())); readonly accounts = computed(() => byOrder(this.accs()));
+  private readonly labels = this.list<Tag>('tag'); private readonly accs = this.list<Account>('account');
+  readonly tags = computed(() => byOrder(this.labels())); readonly accounts = computed(() => byOrder(this.accs()));
   readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accounts().length > 0);
@@ -51,7 +51,7 @@ export class Data {
   readonly notices = computed(() => { this.tick(); return this.engine?.notices ?? 0; });
   readonly canUndo = computed(() => { this.tick(); return this.engine?.canUndo ?? false; });
   readonly canRedo = computed(() => { this.tick(); return this.engine?.canRedo ?? false; });
-  readonly state = computed<SyncState>(() => { const { busy, error } = this.net(); return error ? (error.status === 0 ? 'offline' : error.status === 401 ? 'login' : 'error') : busy ? 'busy' : 'ok'; });
+  readonly state = computed<SyncState>(() => { const { busy, error } = this.net(); return error ? (error.status === 0 ? 'offline' : error.status === 401 ? 'login' : error.status === 426 ? 'old' : 'error') : busy ? 'busy' : 'ok'; });
 
   /** Abre los datos del usuario actual. Cada usuario tiene su propia base en el dispositivo. */
   open() {

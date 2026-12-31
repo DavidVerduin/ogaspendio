@@ -6,7 +6,8 @@ import { isDate } from './schema.js';
 
 export const MODES = ['create', 'edit'], TYPES = ['expense', 'income', 'transfer'], ORIGINS = ['inicio', 'lista', 'atajo', 'directo', 'otra'], DEVICES = ['movil', 'tableta', 'ordenador'];
 export const RESULTS = ['saved', 'cancelled', 'deleted', 'abandoned'], AFTER = ['undone', 'corrected'];
-export const CONTROLS = ['cifra', 'calculo', 'borrar', 'categoria', 'fecha', 'cuenta', 'destino', 'nota', 'tipo', 'guardar'], ACTIONS = ['tap', 'fill', 'fix', 'clear'];
+// «categoria» es elegir un tag: conserva el nombre para poder comparar con lo medido antes. «varios», querer más de uno.
+export const CONTROLS = ['cifra', 'calculo', 'borrar', 'categoria', 'varios', 'fecha', 'cuenta', 'destino', 'nota', 'tipo', 'guardar'], ACTIONS = ['tap', 'fill', 'fix', 'clear'];
 export const MAX_STEPS = 60, MAX_MS = 6 * 3600_000;
 const VERSION = /^[0-9a-z.-]{1,20}$/, UID = /^[A-Za-z0-9_-]{8,40}$/;
 

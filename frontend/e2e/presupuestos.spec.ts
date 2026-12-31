@@ -14,6 +14,6 @@ test('poner un límite y avisar al acercarse y al pasarse', async ({ browser }, 
 });
 
 test('dos dispositivos ponen límite a lo mismo: queda uno', async ({ browser }, info) => {
-  const a = await newUser(browser, info), b = await device(browser, info, a.username); await seed(a.api, [{ amount: 9000, date: today(), category: 'cat-casa' }]); for (const d of [a, b]) { await d.page.goto('/presupuestos'); await settled(d.page); await expect(line(d.page, 'Casa')).toBeVisible(); await d.ctx.setOffline(true); }
+  const a = await newUser(browser, info), b = await device(browser, info, a.username); await seed(a.api, [{ amount: 9000, date: today(), tags: ['cat-casa'] }]); for (const d of [a, b]) { await d.page.goto('/presupuestos'); await settled(d.page); await expect(line(d.page, 'Casa')).toBeVisible(); await d.ctx.setOffline(true); }
   await limit(a.page, 'Casa', '100'); await expect(line(a.page, 'Casa')).toContainText('Quedan 10,00'); await limit(b.page, 'Casa', '200'); await expect(line(b.page, 'Casa')).toContainText('Quedan 110,00'); await a.ctx.setOffline(false); await a.page.reload(); await settled(a.page); await b.ctx.setOffline(false); await b.page.reload(); await settled(b.page); await a.page.reload(); await expect(line(a.page, 'Casa')).toContainText('Quedan 110,00'); await expect(line(b.page, 'Casa')).toContainText('Quedan 110,00');
 });

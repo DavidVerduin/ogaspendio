@@ -1,0 +1,35 @@
+import { expect } from '@playwright/test';
+import { today } from '../../shared/src/dates.js';
+import { stampOf } from '../../shared/src/hlc.js';
+import { amount, newUser, seed, settled, shot, spend, synced, test } from './helpers';
+
+test('varios tags en un gasto: al apuntar, al modificar y al filtrar', async ({ browser }, info) => {
+  const { page, errors } = await newUser(browser, info); await page.goto('/'); await page.getByRole('link', { name: 'Apuntar gasto' }).click(); await amount(page, '30'); await page.getByRole('button', { name: 'Varios', exact: true }).click(); for (const n of ['Regalos', 'Ocio', 'Ropa', 'Ropa']) await page.getByRole('button', { name: n, exact: true }).click();
+  await expect(page).toHaveURL(/nuevo/); await expect(page.getByRole('button', { name: 'Regalos' })).toHaveAttribute('aria-pressed', 'true'); await expect(page.getByRole('button', { name: 'Ropa' })).toHaveAttribute('aria-pressed', 'false'); await shot(page, info, '21-varios'); await page.getByRole('button', { name: 'Guardar' }).click();
+  const row = page.locator('move-row').getByRole('link', { name: /Regalos, Ocio.*−30,00/ }); await expect(row).toBeVisible(); await spend(page, '10', 'Ocio');
+  const cats = page.locator('.cats li'); await expect(cats.filter({ hasText: 'Ocio' })).toContainText('40,00 €'); await expect(cats.filter({ hasText: 'Ocio' })).toContainText('100 %'); await expect(cats.filter({ hasText: 'Regalos' })).toContainText('75 %'); await expect(page.getByText('cuenta en cada uno')).toBeVisible(); await expect(page.locator('dl div', { hasText: 'Gastos' }).locator('dd')).toHaveText('40,00 €'); await page.evaluate(() => scrollTo(0, 0)); await shot(page, info, '21-inicio');
+  await cats.filter({ hasText: 'Regalos' }).getByRole('link').click(); await expect(page.locator('move-row')).toHaveCount(1); await page.goBack(); await page.locator('.cats li').filter({ hasText: 'Ocio' }).getByRole('link').click(); await expect(page.locator('move-row')).toHaveCount(2); await page.getByLabel('Buscar').fill('regalos'); await expect(page.locator('move-row')).toHaveCount(1);
+  await page.locator('move-row').getByRole('link').click(); await expect(page.getByRole('button', { name: 'Varios' })).toHaveAttribute('aria-pressed', 'true'); await page.getByRole('button', { name: 'Varios' }).click(); await expect(page.getByRole('button', { name: 'Ocio' })).toHaveAttribute('aria-pressed', 'false'); await page.getByRole('button', { name: 'Casa', exact: true }).click(); await page.getByRole('button', { name: 'Guardar cambios' }).click(); await expect(page.getByText('Gasto de 30,00 € guardado')).toBeVisible(); await settled(page); await page.goto('/'); await expect(page.locator('move-row').getByRole('link', { name: /Casa.*−30,00/ })).toBeVisible(); await expect(page.getByText('cuenta en cada uno')).toHaveCount(0);
+  await settled(page); await page.goto('/historico'); await expect(page.getByText('Tags: Regalos, Ocio → Casa')).toBeVisible(); await page.goto('/estadisticas'); await expect(page.getByRole('region', { name: 'Comparación' })).toContainText('40,00 € frente a'); expect(errors).toEqual([]);
+});
+
+test('lo que no tiene tags se ve, se filtra y se puede modificar sin ponerle ninguno', async ({ browser }, info) => {
+  const { page, api } = await newUser(browser, info); await seed(api, [{ amount: 700, date: today(), tags: [], note: 'pan' }, { amount: 300, date: today() }]); await page.goto('/'); await page.locator('.cats li').filter({ hasText: 'Sin tags' }).getByRole('link').click(); await expect(page.locator('move-row')).toHaveCount(1); await page.locator('move-row').getByRole('link').click(); await amount(page, '8'); await page.getByRole('button', { name: 'Guardar cambios' }).click(); await expect(page.locator('move-row').getByRole('link', { name: /Sin tags pan.*−8,00/ })).toBeVisible();
+});
+
+test('un dispositivo con la versión de categorías se actualiza sin perder lo que tenía por enviar', async ({ browser }, info) => {
+  const { page, api, username, errors } = await newUser(browser, info), user = (await (await api.get('/api/auth/session')).json()).user.id, d = 'viejo0viejo0', at = Date.now() - 60_000;
+  const op = { id: `oper-${username}`, v: 1, group: `grup-${username}`, stamp: stampOf(at, 0, d), undoes: null, kind: 'create', entity: 'movement', entityId: `mov-${username}`, before: {}, after: { type: 'expense', amount: 1234, date: today(), at, category: 'cat-casa', account: 'cuenta-efectivo', toAccount: null, note: 'de antes' }, base: {} };
+  await page.goto('/favicon.svg'); await page.evaluate(async ({ name, op, d }) => {
+    const db = await new Promise<IDBDatabase>((ok, ko) => { const r = indexedDB.open(name, 1); r.onerror = () => ko(r.error); r.onsuccess = () => ok(r.result); r.onupgradeneeded = () => { const b = r.result; b.createObjectStore('meta'); b.createObjectStore('recs', { keyPath: 'id' }); b.createObjectStore('server', { keyPath: 'id' }); const o = b.createObjectStore('ops', { keyPath: 'id' }); for (const i of ['group', 'entityId', 'stamp']) o.createIndex(i, i); b.createObjectStore('queue', { keyPath: 'n', autoIncrement: true }); }; });
+    const t = db.transaction(['meta', 'recs', 'ops', 'queue'], 'readwrite'), s = (n: string) => t.objectStore(n); s('meta').put(d, 'device'); s('meta').put(op.stamp, 'last'); s('meta').put([op.group], 'undo');
+    s('recs').put({ id: op.entityId, entity: 'movement', created: true, fields: op.after, stamps: Object.fromEntries(Object.keys(op.after).map((k) => [k, op.stamp])), edits: { [d]: op.stamp }, del: null });
+    s('ops').put({ op, id: op.id, group: op.group, entityId: op.entityId, stamp: op.stamp, status: 'pending', seq: null, conflicts: [], error: null }); s('queue').add({ group: op.group, ops: [op] }); await new Promise((ok) => { t.oncomplete = ok; }); db.close();
+  }, { name: `ogaspendio-${user}`, op, d });
+  await page.goto('/'); await expect(page.locator('move-row').getByRole('link', { name: /Casa de antes.*−12,34/ })).toBeVisible(); await expect(synced(page)).toBeVisible(); const h = await (await api.get('/api/history')).json(); expect(h.items.find((x: any) => x.group === op.group).ops[0].after.tags).toEqual(['cat-casa']);
+  await page.getByRole('link', { name: /Casa de antes/ }).click(); await page.getByRole('button', { name: 'Cerrar' }).click(); await page.keyboard.press('Control+z'); await expect(page.locator('move-row')).toHaveCount(0); expect(errors).toEqual([]);
+});
+
+test('si el servidor ya va por otro formato, lo dice y no pierde nada', async ({ browser }, info) => {
+  const { page, ctx } = await newUser(browser, info); await page.goto('/ajustes'); await settled(page); await ctx.route('**/api/sync', (r) => r.fulfill({ status: 426, json: { error: 'Hay una versión nueva' } })); await page.getByRole('radio', { name: 'Ciruela' }).click(); const b = page.getByRole('button', { name: /pendiente|versión nueva/ }).filter({ visible: true }).first(); await expect(b).toContainText('versión nueva'); await ctx.unroute('**/api/sync'); await Promise.all([page.waitForEvent('load'), b.click()]); await expect(synced(page)).toBeVisible();
+});

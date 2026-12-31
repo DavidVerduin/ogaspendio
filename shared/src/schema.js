@@ -20,22 +20,25 @@ const one = (...l) => (v) => l.includes(v);
 const maybe = (c) => (v) => v === null || c(v);
 const bool = one(true, false), color = (/** @type {unknown} */ v) => typeof v === 'string' && /^#[0-9a-f]{6}$/.test(v), icon = (/** @type {unknown} */ v) => typeof v === 'string' && /^[a-z0-9-]{1,40}$/.test(v);
 const ref = (/** @type {unknown} */ v) => typeof v === 'string' && ID.test(v);
+export const MAX_TAGS = 20;
+/** Sin repetir. El primero da el icono y el color. @type {Check} */
+const refs = (v) => Array.isArray(v) && v.length <= MAX_TAGS && v.every(ref) && new Set(v).size === v.length;
 
 /**
- * `fields`: comprobación de cada campo. `required`: los que hacen falta para crear. `refs`: a qué dato apunta cada campo.
+ * `fields`: comprobación de cada campo. `required`: los que hacen falta para crear. `refs`: a qué dato apunta cada campo, o cada uno de su lista.
  * @type {Record<string, { fields: Record<string, Check>, required: string[], refs: Record<string, string> }>}
  */
 export const SCHEMA = {
   movement: {
-    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), category: maybe(ref), account: ref, toAccount: maybe(ref), note: text(0, 300), rule: maybe(ref) },
-    required: ['type', 'amount', 'date', 'account'], refs: { category: 'category', account: 'account', toAccount: 'account', rule: 'rule' },
+    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), date: isDate, at: int(0, 1e14), tags: refs, account: ref, toAccount: maybe(ref), note: text(0, 300), rule: maybe(ref) },
+    required: ['type', 'amount', 'date', 'account'], refs: { tags: 'tag', account: 'account', toAccount: 'account', rule: 'rule' },
   },
   // Qué se repite y cuándo. `from`: no se apunta nada anterior, para que cambiar el calendario o reanudar no rellene el pasado.
   rule: {
-    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), category: maybe(ref), account: ref, toAccount: maybe(ref), note: text(0, 300), start: isDate, unit: one('dia', 'semana', 'mes', 'anio'), every: int(1, 99), from: maybe(isDate), end: maybe(isDate), paused: bool },
-    required: ['type', 'amount', 'account', 'start', 'unit', 'every'], refs: { category: 'category', account: 'account', toAccount: 'account' },
+    fields: { type: one('expense', 'income', 'transfer'), amount: int(1, MAX_AMOUNT), tags: refs, account: ref, toAccount: maybe(ref), note: text(0, 300), start: isDate, unit: one('dia', 'semana', 'mes', 'anio'), every: int(1, 99), from: maybe(isDate), end: maybe(isDate), paused: bool },
+    required: ['type', 'amount', 'account', 'start', 'unit', 'every'], refs: { tags: 'tag', account: 'account', toAccount: 'account' },
   },
-  category: {
+  tag: {
     fields: { name: text(1, 40), kind: one('expense', 'income'), icon, color, order: int(0, 1e6), archived: bool },
     required: ['name', 'kind', 'icon', 'color'], refs: {},
   },
@@ -43,8 +46,8 @@ export const SCHEMA = {
     fields: { name: text(1, 40), icon, color, initial: int(-MAX_AMOUNT, MAX_AMOUNT), order: int(0, 1e6), archived: bool },
     required: ['name', 'icon', 'color'], refs: {},
   },
-  // Límite de gasto al mes. Uno por categoría, con identificador fijo (`budgetId`).
-  budget: { fields: { category: ref, amount: int(1, MAX_AMOUNT) }, required: ['category', 'amount'], refs: { category: 'category' } },
+  // Límite de gasto al mes. Uno por tag, con identificador fijo (`budgetId`).
+  budget: { fields: { tag: ref, amount: int(1, MAX_AMOUNT) }, required: ['tag', 'amount'], refs: { tag: 'tag' } },
   // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos. `usage`: medición de uso, activa salvo que valga false. `tutorial`: ya se ha visto.
   prefs: { fields: { theme: text(1, 20), usage: bool, tutorial: bool }, required: [], refs: {} },
 };

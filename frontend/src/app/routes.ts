@@ -12,9 +12,9 @@ export const routes: Routes = [
     { path: '', loadComponent: () => import('./ui/shell').then((m) => m.Shell), children: [
       { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
       { path: 'movimientos', title: T('Movimientos'), loadComponent: () => import('./pages/moves.page').then((m) => m.MovesPage) },
-      { path: 'categorias', title: T('Categorías'), loadComponent: () => import('./pages/categories.page').then((m) => m.CategoriesPage) },
-      { path: 'categorias/nueva/:kind', title: T('Nueva categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
-      { path: 'categorias/:id', title: T('Categoría'), loadComponent: () => import('./pages/category.page').then((m) => m.CategoryPage) },
+      { path: 'tags', title: T('Tags'), loadComponent: () => import('./pages/tags.page').then((m) => m.TagsPage) },
+      { path: 'tags/nuevo/:kind', title: T('Nuevo tag'), loadComponent: () => import('./pages/tag.page').then((m) => m.TagPage) },
+      { path: 'tags/:id', title: T('Tag'), loadComponent: () => import('./pages/tag.page').then((m) => m.TagPage) },
       { path: 'historico', title: T('Histórico'), loadComponent: () => import('./pages/history.page').then((m) => m.HistoryPage) },
       { path: 'datos', title: T('Importar y exportar'), loadComponent: () => import('./pages/exchange.page').then((m) => m.ExchangePage) },
       { path: 'cuentas', title: T('Cuentas'), loadComponent: () => import('./pages/wallets.page').then((m) => m.WalletsPage) },

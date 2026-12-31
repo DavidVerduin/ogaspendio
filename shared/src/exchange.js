@@ -3,15 +3,16 @@
  * Cada fila tiene un identificador calculado a partir de su contenido: importar dos veces el mismo fichero no duplica nada.
  */
 import { parseCsv, plainText, safeText, toCsv } from './csv.js';
-import { isDate, ID, MAX_AMOUNT } from './schema.js';
+import { isDate, ID, MAX_AMOUNT, MAX_TAGS } from './schema.js';
 import { plain } from './search.js';
+import { tagsOf } from './stats.js';
 
 /** @typedef {import('../client/engine.js').Change} Change */
 /** @typedef {{ id: string, name: string, kind?: string }} Named */
 /** @typedef {{ line: number, error: string }} Problem */
 
 const COLUMNS = {
-  id: ['id'], date: ['date', 'fecha'], type: ['type', 'tipo'], account: ['account', 'cuenta'], to: ['to account', 'cuenta destino'], category: ['category', 'categoria'],
+  id: ['id'], date: ['date', 'fecha'], type: ['type', 'tipo'], account: ['account', 'cuenta'], to: ['to account', 'cuenta destino'], tags: ['category', 'tags', 'categoria', 'tag', 'etiquetas'],
   amount: ['amount', 'importe', 'cantidad', 'monto'], note: ['description', 'descripcion', 'note', 'nota', 'comentario'], currency: ['currency', 'moneda', 'divisa'],
 };
 const TYPES = { expense: 'gasto', income: 'ingreso', transfer: 'transferencia' };
@@ -51,16 +52,16 @@ export function dateOf(v, dayFirst) {
 }
 
 /**
- * Lee el fichero y prepara los cambios, sin aplicarlos. Las cuentas y categorías que falten se crean.
+ * Lee el fichero y prepara los cambios, sin aplicarlos. Las cuentas y los tags que falten se crean. Una fila puede llevar varios tags, separados por una barra vertical.
  * @param {string} text
- * @param {{ categories: Named[], accounts: (Named & { initial?: number })[], state: (id: string) => 'alive' | 'deleted' | null, dayFirst?: boolean }} o
+ * @param {{ tags: Named[], accounts: (Named & { initial?: number })[], state: (id: string) => 'alive' | 'deleted' | null, dayFirst?: boolean }} o
  */
-export function planImport(text, { categories, accounts, state, dayFirst }) {
+export function planImport(text, { tags, accounts, state, dayFirst }) {
   const rows = parseCsv(text), head = (rows[0] ?? []).map(plain);
   /** @type {Record<string, number>} */
   const col = {};
   for (const [k, names] of Object.entries(COLUMNS)) col[k] = head.findIndex((h) => names.includes(h));
-  const missing = ['date', 'amount', 'category'].filter((k) => col[k] < 0);
+  const missing = ['date', 'amount', 'tags'].filter((k) => col[k] < 0);
   if (missing.length) throw new Error(`No parece un fichero de movimientos: falta la columna «${missing.map((k) => COLUMNS[/** @type {'date'} */ (k)].at(1)).join('», «')}»`);
   const body = rows.slice(1), at = (/** @type {string[]} */ r, /** @type {string} */ k) => (col[k] < 0 ? '' : plainText(r[col[k]] ?? ''));
   const known = dayFirstOf(body.map((r) => at(r, 'date'))), first = known ?? dayFirst ?? true;
@@ -71,8 +72,8 @@ export function planImport(text, { categories, accounts, state, dayFirst }) {
   /** @type {Problem[]} */
   const problems = [];
   /** @type {Map<string, string>} */
-  const cats = new Map(categories.map((c) => [`${c.kind}|${plain(c.name)}`, c.id])), accs = new Map(accounts.map((a) => [plain(a.name), a.id])), opening = new Map(), seen = new Map(), currencies = new Set();
-  let already = 0, from = '', to = '', newCats = 0, newAccs = 0, income = 0, expense = 0;
+  const byName = new Map(tags.map((c) => [`${c.kind}|${plain(c.name)}`, c.id])), accs = new Map(accounts.map((a) => [plain(a.name), a.id])), opening = new Map(), seen = new Map(), currencies = new Set();
+  let already = 0, from = '', to = '', newTags = 0, newAccs = 0, income = 0, expense = 0;
   /** @param {string} id @param {string} entity @param {Record<string, any>} fields */
   const make = (id, entity, fields) => making.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity, id, fields });
   /** @param {string} name */
@@ -81,14 +82,16 @@ export function planImport(text, { categories, accounts, state, dayFirst }) {
     if (!id) { id = `cta-imp-${hash(k)}`; accs.set(k, id); if (state(id) !== 'alive') { make(id, 'account', { name: n.slice(0, 40), icon: 'wallet', color: COLORS[accs.size % COLORS.length], initial: 0, order: 100 + newAccs++, archived: false }); } }
     return id;
   };
-  /** @param {string} name @param {string} kind */
-  const category = (name, kind) => {
-    const n = name || (kind === 'income' ? 'Otros ingresos' : 'Otros'), k = `${kind}|${plain(n)}`; let id = cats.get(k);
-    if (!id) { id = `cat-imp-${hash(k)}`; cats.set(k, id); if (state(id) !== 'alive') make(id, 'category', { name: n.slice(0, 40), kind, icon: ICONS.find(([re]) => re.test(plain(n)))?.[1] ?? 'shapes', color: COLORS[cats.size % COLORS.length], order: 100 + newCats++, archived: false }); }
+  /** @param {string} n @param {string} kind */
+  const tag = (n, kind) => {
+    const k = `${kind}|${plain(n)}`; let id = byName.get(k);
+    if (!id) { id = `cat-imp-${hash(k)}`; byName.set(k, id); if (state(id) !== 'alive') make(id, 'tag', { name: n.slice(0, 40), kind, icon: ICONS.find(([re]) => re.test(plain(n)))?.[1] ?? 'shapes', color: COLORS[byName.size % COLORS.length], order: 100 + newTags++, archived: false }); }
     return id;
   };
+  /** @param {string} cell @param {string} kind */
+  const tagsIn = (cell, kind) => [...new Set(cell.split('|').map((x) => x.trim()).filter(Boolean).map((n) => tag(n, kind)))].slice(0, MAX_TAGS);
   body.forEach((r, i) => {
-    const line = i + 2, cents = centsOf(at(r, 'amount')), date = dateOf(at(r, 'date'), first), cat = at(r, 'category'), kind = Object.entries(TYPES).find(([k, v]) => [k, v].includes(plain(at(r, 'type'))))?.[0];
+    const line = i + 2, cents = centsOf(at(r, 'amount')), date = dateOf(at(r, 'date'), first), cat = at(r, 'tags'), kind = Object.entries(TYPES).find(([k, v]) => [k, v].includes(plain(at(r, 'type'))))?.[0];
     if (!date) { problems.push({ line, error: `Fecha no válida: «${at(r, 'date')}»` }); return; }
     if (cents === null || Math.abs(cents) > MAX_AMOUNT) { problems.push({ line, error: `Importe no válido: «${at(r, 'amount')}»` }); return; }
     if (!cents) { problems.push({ line, error: 'Importe cero' }); return; }
@@ -104,17 +107,17 @@ export function planImport(text, { categories, accounts, state, dayFirst }) {
     if (state(id) === 'alive') { already++; return; }
     const a = account(at(r, 'account')), b = type === 'transfer' ? account(t ? t[2] : at(r, 'to')) : null;
     if (a === b) { problems.push({ line, error: 'Transferencia a la misma cuenta' }); return; }
-    moves.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity: 'movement', id, fields: { type, amount, date, at: i, category: b ? null : category(cat, type), account: a, toAccount: b, note } });
+    moves.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity: 'movement', id, fields: { type, amount, date, at: i, tags: b ? [] : tagsIn(cat, type), account: a, toAccount: b, note } });
   });
   // El saldo inicial solo se pone en las cuentas nuevas: en las que ya existen podría contarse dos veces.
   for (const c of making) if (c.do === 'create' && opening.has(c.id ?? '')) c.fields.initial = opening.get(c.id ?? '');
-  return { changes: [...making, ...moves], count: moves.length, already, problems, from, to, income, expense, newCategories: newCats, newAccounts: newAccs, dayFirst: first, ambiguous: known === null && body.length > 0, currencies: [...currencies] };
+  return { changes: [...making, ...moves], count: moves.length, already, problems, from, to, income, expense, newTags, newAccounts: newAccs, dayFirst: first, ambiguous: known === null && body.length > 0, currencies: [...currencies] };
 }
 
-/** @param {any[]} movements @param {{ categories: Named[], accounts: Named[] }} o */
-export function exportCsv(movements, { categories, accounts }) {
-  const cat = new Map(categories.map((c) => [c.id, c.name])), acc = new Map(accounts.map((a) => [a.id, a.name])), name = (/** @type {Map<string, string>} */ m, /** @type {string} */ id) => safeText(m.get(id) ?? '');
+/** @param {any[]} movements @param {{ tags: Named[], accounts: Named[] }} o */
+export function exportCsv(movements, { tags, accounts }) {
+  const names = new Map(tags.map((c) => [c.id, c.name.replaceAll('|', '/')])), acc = new Map(accounts.map((a) => [a.id, a.name])), name = (/** @type {Map<string, string>} */ m, /** @type {string} */ id) => safeText(m.get(id) ?? '');
   const amount = (/** @type {any} */ m) => { const n = `${Math.floor(m.amount / 100)},${String(m.amount % 100).padStart(2, '0')}`; return m.type === 'income' ? n : `-${n}`; };
-  return toCsv([['fecha', 'tipo', 'cuenta', 'cuenta destino', 'categoría', 'importe', 'nota', 'id'], ...[...movements].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at ?? 0) - (b.at ?? 0)))
-    .map((m) => [m.date, TYPES[/** @type {'income'} */ (m.type)], name(acc, m.account), name(acc, m.toAccount), name(cat, m.category), amount(m), safeText(m.note ?? ''), m.id])]);
+  return toCsv([['fecha', 'tipo', 'cuenta', 'cuenta destino', 'tags', 'importe', 'nota', 'id'], ...[...movements].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at ?? 0) - (b.at ?? 0)))
+    .map((m) => [m.date, TYPES[/** @type {'income'} */ (m.type)], name(acc, m.account), name(acc, m.toAccount), safeText(tagsOf(m).map((t) => names.get(t)).filter(Boolean).join('|')), amount(m), safeText(m.note ?? ''), m.id])]);
 }

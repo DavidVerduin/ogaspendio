@@ -7,7 +7,7 @@ async function ready(browser: any, info: any) { const u = await newUser(browser,
 
 test('se abre y se usa sin red, y al volver se sincroniza', async ({ browser }, info) => {
   test.skip(info.project.name === 'webkit', 'Playwright no simula la falta de red dentro del service worker de WebKit'); const { page, ctx, username } = await ready(browser, info); await ctx.setOffline(true); await page.close(); const p = await ctx.newPage();
-  for (const [url, text] of [['/ajustes', 'Colores'], ['/categorias', 'Supermercado'], ['/', 'Todavía no hay nada']]) { await p.goto(url); await expect(p.getByText(text).first()).toBeVisible(); } await spend(p, '4,5', 'Ocio'); await p.reload(); await expect(p.locator('move-row')).toHaveCount(1); await expect(p.getByText('Sin conexión · 1 pendiente').filter({ visible: true }).first()).toBeVisible();
+  for (const [url, text] of [['/ajustes', 'Colores'], ['/tags', 'Supermercado'], ['/', 'Todavía no hay nada']]) { await p.goto(url); await expect(p.getByText(text).first()).toBeVisible(); } await spend(p, '4,5', 'Ocio'); await p.reload(); await expect(p.locator('move-row')).toHaveCount(1); await expect(p.getByText('Sin conexión · 1 pendiente').filter({ visible: true }).first()).toBeVisible();
   await ctx.setOffline(false); await expect(synced(p)).toBeVisible(); const b = await device(browser, info, username); await b.page.goto('/'); await expect(b.page.locator('move-row')).toHaveCount(1);
 });
 

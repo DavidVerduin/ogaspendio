@@ -3,8 +3,8 @@ import { newUser, seed, shot, test } from './helpers';
 
 const NOW = new Date('2026-12-16T12:00:00+01:00');
 const LIST = [
-  { amount: 50_000, date: '2026-12-02', category: 'cat-casa' }, { amount: 8_000, date: '2026-12-10', category: 'cat-ocio' }, { amount: 50_000, date: '2026-11-02', category: 'cat-casa' }, { amount: 2_000, date: '2026-11-10', category: 'cat-ocio' }, { amount: 90_000, date: '2026-11-28', category: 'cat-ocio' },
-  { amount: 3_000, date: '2026-10-05', category: 'cat-salud' }, { amount: 40_000, date: '2025-12-05', category: 'cat-casa' }, { amount: 7_000, date: '2025-12-30', category: 'cat-casa' }, { amount: 120_000, date: '2026-12-01', type: 'income' }, { amount: 1_500, date: '2026-12-15', category: 'cat-salud' },
+  { amount: 50_000, date: '2026-12-02', tags: ['cat-casa'] }, { amount: 8_000, date: '2026-12-10', tags: ['cat-ocio'] }, { amount: 50_000, date: '2026-11-02', tags: ['cat-casa'] }, { amount: 2_000, date: '2026-11-10', tags: ['cat-ocio'] }, { amount: 90_000, date: '2026-11-28', tags: ['cat-ocio'] },
+  { amount: 3_000, date: '2026-10-05', tags: ['cat-salud'] }, { amount: 40_000, date: '2025-12-05', tags: ['cat-casa'] }, { amount: 7_000, date: '2025-12-30', tags: ['cat-casa'] }, { amount: 120_000, date: '2026-12-01', type: 'income' }, { amount: 1_500, date: '2026-12-15', tags: ['cat-salud'] },
 ];
 
 test('evolución de doce meses y comparación hasta el mismo día', async ({ browser }, info) => {
@@ -15,5 +15,5 @@ test('evolución de doce meses y comparación hasta el mismo día', async ({ bro
 });
 
 test('sin datos no hay media ni fallos, y desde la comparación se llega a los movimientos', async ({ browser }, info) => {
-  const { page, api, errors } = await newUser(browser, info); await page.goto('/estadisticas'); await expect(page.getByText('Nada apuntado en ninguno de los dos')).toBeVisible(); await expect(page.getByText('Media al mes')).toHaveCount(0); await shot(page, info, '15-vacio'); await seed(api, [{ amount: 500, date: new Date().toISOString().slice(0, 10), category: 'cat-casa' }]); await page.reload(); await page.getByRole('link', { name: /Casa/ }).click(); await expect(page).toHaveURL(/movimientos\?categoria=cat-casa/); expect(errors).toEqual([]);
+  const { page, api, errors } = await newUser(browser, info); await page.goto('/estadisticas'); await expect(page.getByText('Nada apuntado en ninguno de los dos')).toBeVisible(); await expect(page.getByText('Media al mes')).toHaveCount(0); await shot(page, info, '15-vacio'); await seed(api, [{ amount: 500, date: new Date().toISOString().slice(0, 10), tags: ['cat-casa'] }]); await page.reload(); await page.getByRole('link', { name: /Casa/ }).click(); await expect(page).toHaveURL(/movimientos\?tag=cat-casa/); expect(errors).toEqual([]);
 });

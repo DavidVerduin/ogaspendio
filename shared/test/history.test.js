@@ -10,7 +10,7 @@ const item = (group, n, undoes = null, status = 'synced') => ({ group, stamp: st
 test('resume un grupo: cuándo, quién, cuántas y una muestra', () => {
   const list = Array.from({ length: 7 }, (_, i) => ({ op: createOp('movement', `mov-${i}`, { amount: i }, m(i, 'g1')), conflicts: i === 6 ? [{ field: 'amount', winner: 'op', op: 1, current: 2 }] : null })), s = summarize(list, 'g0', 'pending');
   assert.equal(s.count, 7); assert.equal(s.ops.length, 5); assert.equal(s.at, 1006); assert.equal(s.device, 'aparato1'); assert.equal(s.undoes, 'g0'); assert.equal(s.status, 'pending'); assert.deepEqual(s.conflicts, [{ field: 'amount', winner: 'op', op: 1, current: 2, opId: 'op-6', entity: 'movement', entityId: 'mov-6' }]); assert.deepEqual(summarize([{ op: list[0].op, conflicts: [{ field: 'order', winner: 'op', op: 1, current: 2 }] }], null).conflicts, []);
-  assert.equal(worthTelling({ entity: 'prefs' }, { field: 'theme' }), false); assert.equal(worthTelling({ entity: 'category' }, { field: 'archived' }), false); assert.equal(worthTelling({ entity: 'category' }, { field: 'name' }), true);
+  assert.equal(worthTelling({ entity: 'prefs' }, { field: 'theme' }), false); assert.equal(worthTelling({ entity: 'tag' }, { field: 'archived' }), false); assert.equal(worthTelling({ entity: 'tag' }, { field: 'name' }), true);
 });
 test('une servidor y dispositivo sin repetir', () => assert.deepEqual(mergeItems([{ ...item('a', 1), seq: 9 }, item('c', 3)], [item('b', 2), item('a', 1)]).map((x) => [x.group, x.seq]), [['c', undefined], ['b', undefined], ['a', 9]]));
 test('qué está deshecho, con cadenas de deshacer y rehacer', () => {

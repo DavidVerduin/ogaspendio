@@ -7,7 +7,8 @@
 import { deviceOf, msOf, parseStamp, RULE_DEVICE } from './hlc.js';
 import { ID, SCHEMA } from './schema.js';
 
-export const OP_VERSION = 1;
+/** La 2 cambia la categoría única por una lista de tags. Lo de la 1 se convierte en `upgrade.js`. */
+export const OP_VERSION = 2;
 export const MAX_GROUP = 20_000;
 
 /** @typedef {'create' | 'edit' | 'delete' | 'restore'} Kind */
@@ -37,6 +38,9 @@ export const MAX_GROUP = 20_000;
  * @property {{ value: boolean, stamp: string, seen: Record<string, string> } | null} del
  */
 /** @typedef {{ field: string, winner: 'op' | 'current', op: any, current: any }} Conflict */
+
+/** Dos valores iguales. Los únicos que no son simples son las listas de identificadores, y en ellas el orden cuenta. @param {any} a @param {any} b */
+const same = (a, b) => a === b || (Array.isArray(a) && Array.isArray(b) && a.length === b.length && a.every((x, i) => x === b[i]));
 
 /** @param {string} a @param {string | undefined} b */
 const later = (a, b) => b === undefined || a > b;
@@ -84,7 +88,7 @@ export function editOp(rec, changes, m) {
   const op = { ...meta(m), kind: 'edit', entity: rec.entity, entityId: rec.id, before: {}, after: {}, base: {} };
   for (const [k, v] of Object.entries(changes)) {
     const old = rec.fields[k] ?? null;
-    if (old === v) continue;
+    if (same(old, v)) continue;
     op.before[k] = old; op.after[k] = v;
     if (rec.stamps[k]) op.base[k] = rec.stamps[k];
   }
@@ -104,7 +108,7 @@ export const restoreOp = (rec, m) => ({ ...meta(m), kind: 'restore', entity: rec
 export function invert(op, rec, m) {
   const mark = { ...m, undoes: op.id };
   if (op.kind === 'edit') {
-    const clash = Object.keys(op.after).filter((k) => rec.stamps[k] !== op.stamp && rec.fields[k] !== op.after[k] && rec.fields[k] !== op.before[k])
+    const clash = Object.keys(op.after).filter((k) => rec.stamps[k] !== op.stamp && !same(rec.fields[k], op.after[k]) && !same(rec.fields[k], op.before[k]))
       .map((k) => ({ field: k, current: rec.fields[k], target: op.before[k] }));
     return { op: isAlive(rec) ? editOp(rec, op.before, mark) : null, clash };
   }
@@ -123,7 +127,7 @@ export function conflictsOf(rec, op) {
   const me = deviceOf(op.stamp);
   if (op.kind === 'edit') for (const [k, v] of Object.entries(op.after)) {
     const cur = rec.stamps[k];
-    if (cur && cur !== op.base[k] && deviceOf(cur) !== me && rec.fields[k] !== v) out.push({ field: k, winner: later(op.stamp, cur) ? 'op' : 'current', op: v, current: rec.fields[k] });
+    if (cur && cur !== op.base[k] && deviceOf(cur) !== me && !same(rec.fields[k], v)) out.push({ field: k, winner: later(op.stamp, cur) ? 'op' : 'current', op: v, current: rec.fields[k] });
   }
   const alive = isAlive(rec), after = isAlive(applyOp(rec, op));
   if (op.kind === 'edit' && !alive && after) out.push({ field: '$deleted', winner: 'op', op: false, current: true });

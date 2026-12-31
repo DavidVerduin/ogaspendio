@@ -5,20 +5,22 @@ import { addDays } from '@shared/src/dates.js';
 import { centsOf } from '@shared/src/exchange.js';
 import { datesUntil, nextDate, pendingRepeats } from '@shared/src/repeat.js';
 import { MAX_AMOUNT } from '@shared/src/schema.js';
+import { tagsOf } from '@shared/src/stats.js';
 import { Data, Rule } from '../core/data';
 import { Period } from '../core/period';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Icon } from '../ui/icon';
+import { TagPicker } from '../ui/tag-picker';
 import { Topbar } from '../ui/topbar';
 
 /** Crear o cambiar un recurrente. Cambiarlo solo afecta a lo que aún no se ha apuntado. */
 @Component({
-  selector: 'page-rule', imports: [Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-rule', imports: [Topbar, Icon, TagPicker], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (ready()) { <ui-topbar [heading]="id() ? 'Recurrente' : 'Nuevo recurrente'" back="/recurrentes"/><main class="page"><form class="panel" (submit)="$event.preventDefault(); save()">
       <div class="seg" role="radiogroup" aria-label="Tipo">@for (t of types; track t.id) { <button type="button" role="radio" [attr.aria-checked]="type() === t.id" (click)="setType(t.id)">{{ t.name }}</button> }</div>
       <label class="field"><span>Importe (€)</span><input class="big num" [value]="amount()" (input)="amount.set($any($event.target).value)" inputmode="decimal" placeholder="0,00" required autocomplete="off"></label>
-      @if (type() !== 'transfer') { <label class="field"><span>Categoría</span><select (change)="category.set($any($event.target).value)"><option value="" [selected]="!category()" disabled>Elige una</option>@for (c of categories(); track c.id) { <option [value]="c.id" [selected]="c.id === category()">{{ c.name }}</option> }</select></label> }
+      @if (type() !== 'transfer') { <div class="field"><span>Tags</span><tag-picker [kind]="type()" [(picked)]="tags"/></div> }
       <label class="field"><span>{{ type() === 'transfer' ? 'Desde la cuenta' : 'Cuenta' }}</span><select (change)="account.set($any($event.target).value)">@for (a of accounts(); track a.id) { <option [value]="a.id" [selected]="a.id === account()">{{ a.name }}</option> }</select></label>
       @if (type() === 'transfer') { <label class="field"><span>A la cuenta</span><select (change)="to.set($any($event.target).value)"><option value="" [selected]="!to()" disabled>Elige una</option>@for (a of accounts(); track a.id) { @if (a.id !== account()) { <option [value]="a.id" [selected]="a.id === to()">{{ a.name }}</option> } }</select></label> }
       <label class="field"><span>Nota</span><input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" placeholder="Alquiler, gimnasio…" autocomplete="off"></label>
@@ -34,9 +36,9 @@ export class RulePage implements OnInit {
   readonly types = [{ id: 'expense', name: 'Gasto' }, { id: 'income', name: 'Ingreso' }, { id: 'transfer', name: 'Traspaso' }] as const;
   readonly units = [{ id: 'dia', one: 'día', many: 'días' }, { id: 'semana', one: 'semana', many: 'semanas' }, { id: 'mes', one: 'mes', many: 'meses' }, { id: 'anio', one: 'año', many: 'años' }] as const;
   readonly id = input<string>(); readonly ready = signal(false); private newId = randomId(); private old: Rule | null = null; private shown = '';
-  readonly type = signal<Rule['type']>('expense'); readonly amount = signal(''); readonly category = signal(''); readonly account = signal(''); readonly to = signal(''); readonly note = signal('');
+  readonly type = signal<Rule['type']>('expense'); readonly amount = signal(''); readonly tags = signal<string[]>([]); readonly account = signal(''); readonly to = signal(''); readonly note = signal('');
   readonly every = signal(1); readonly unit = signal<Rule['unit']>('mes'); readonly date = signal(''); readonly end = signal('');
-  readonly categories = computed(() => this.data.categories().filter((c) => c.kind === this.type() && (!c.archived || c.id === this.category()))); readonly accounts = computed(() => this.data.accounts().filter((a) => !a.archived || a.id === this.account() || a.id === this.to()));
+  readonly accounts = computed(() => this.data.accounts().filter((a) => !a.archived || a.id === this.account() || a.id === this.to()));
   /** Al crear se admite hasta un año atrás. Al cambiar, el pasado ya está apuntado. */
   readonly min = computed(() => (this.id() ? this.period.now() : addDays(this.period.now(), -366)));
   readonly now = computed(() => (this.id() || !this.date() || !this.validEvery() ? 0 : datesUntil(this.schedule(), this.period.now()).length));
@@ -47,21 +49,21 @@ export class RulePage implements OnInit {
     const today = this.period.now(), r = this.id() ? this.data.get<Rule>(this.id()!) : null;
     if (this.id() && !r) { this.toast.show('Ese recurrente ya no existe', true); this.location.back(); return; }
     this.date.set(today); this.account.set(this.data.accounts().find((a) => !a.archived)?.id ?? '');
-    if (r) { this.old = r; this.type.set(r.type); this.amount.set(`${Math.floor(r.amount / 100)},${String(r.amount % 100).padStart(2, '0')}`); this.category.set(r.category ?? ''); this.account.set(r.account); this.to.set(r.toAccount ?? ''); this.note.set(r.note ?? ''); this.every.set(r.every); this.unit.set(r.unit); this.end.set(r.end ?? ''); this.date.set((this.shown = nextDate(r, today) ?? today)); }
+    if (r) { this.old = r; this.type.set(r.type); this.amount.set(`${Math.floor(r.amount / 100)},${String(r.amount % 100).padStart(2, '0')}`); this.tags.set(tagsOf(r)); this.account.set(r.account); this.to.set(r.toAccount ?? ''); this.note.set(r.note ?? ''); this.every.set(r.every); this.unit.set(r.unit); this.end.set(r.end ?? ''); this.date.set((this.shown = nextDate(r, today) ?? today)); }
     this.ready.set(true);
   }
-  setType(t: Rule['type']) { if (t !== this.type()) { this.type.set(t); this.category.set(''); this.to.set(''); } }
+  setType(t: Rule['type']) { if (t !== this.type()) { this.type.set(t); this.tags.set([]); this.to.set(''); } }
   async save() {
     const text = this.amount().trim(), amount = text ? centsOf(text) : null, move = this.type() === 'transfer', bad = (s: string) => this.toast.show(s, true);
     if (!amount || amount < 0 || amount > MAX_AMOUNT) return bad('El importe no es válido');
-    if (!move && !this.category()) return bad('Elige una categoría');
+    if (!move && !this.tags().length) return bad('Elige un tag');
     if (move && (!this.to() || this.to() === this.account())) return bad('Elige otra cuenta de destino');
     if (!this.validEvery()) return bad('Las repeticiones van de 1 a 99');
     const o = this.old, moved = !o || this.date() !== this.shown || this.unit() !== o.unit || this.every() !== o.every;
     if (!this.date() || (moved && this.date() < this.min())) return bad(this.id() ? 'La próxima vez no puede ser anterior a hoy' : 'La primera vez puede ser, como mucho, de hace un año');
     if (this.end() && this.end() < this.date()) return bad('La fecha final es anterior a la primera');
     // Si cambia el calendario, empieza a contar desde la fecha elegida: lo anterior ya está apuntado con el de antes.
-    const f = { type: this.type(), amount, category: move ? null : this.category(), account: this.account(), toAccount: move ? this.to() : null, note: this.note().trim(), unit: this.unit(), every: this.every(), end: this.end() || null, ...(moved ? { start: this.date(), from: o ? this.date() : null } : {}) };
+    const f = { type: this.type(), amount, tags: move ? [] : this.tags(), account: this.account(), toAccount: move ? this.to() : null, note: this.note().trim(), unit: this.unit(), every: this.every(), end: this.end() || null, ...(moved ? { start: this.date(), from: o ? this.date() : null } : {}) };
     const id = this.id() ?? this.newId, rule = { ...this.schedule(), ...o, ...f, id } as Rule;
     const due = pendingRepeats([rule], this.period.now(), (x) => Boolean(this.data.peek(x)));
     // En el mismo grupo: deshacer quita el recurrente y lo que apuntó al crearse.
