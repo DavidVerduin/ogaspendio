@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, signal } f
 import { Router, RouterLink } from '@angular/router';
 import { signed } from '@shared/src/format.js';
 import { matcher } from '@shared/src/search.js';
-import { effectOn, tagsOf, totals, within } from '@shared/src/stats.js';
+import { tagsOf, totals, within } from '@shared/src/stats.js';
 import { Data } from '../core/data';
 import { Ogacount } from '../core/ogacount';
 import { Period } from '../core/period';
@@ -23,13 +23,12 @@ import { Topbar } from '../ui/topbar';
   selector: 'page-moves', imports: [Topbar, SyncBadge, PeriodBar, MoveList, Icon, Actions, RouterLink, ShareDialog, TagDialog, TagNotice], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar heading="Movimientos"><sync-badge/></ui-topbar><main class="page">
     <label class="find"><ui-icon name="search"/><span class="sr">Buscar</span><input type="search" [value]="q()" (input)="q.set($any($event.target).value)" placeholder="Buscar nota, tag o importe" enterkeyhint="search" autocomplete="off"></label>
-    @if (acc(); as a) { <button class="chip" type="button" (click)="clear()">{{ a.name }}<ui-icon name="close"/><span class="sr">Quitar filtro</span></button> }
     @if (label(); as c) { <button class="chip" type="button" (click)="clear()">{{ c.name }}<ui-icon name="close"/><span class="sr">Quitar filtro</span></button> }
     @if (!match()) { <period-bar/> }
     @if (!tag() && !match() && !picking()) { <tag-notice/> }
     <p class="count" role="status"><span class="muted">{{ list().length }} {{ list().length === 1 ? 'movimiento' : 'movimientos' }}{{ match() ? ' en todas las fechas' : '' }}</span><b class="num">{{ signed(net()) }}</b></p>
     @if (list().length || !reviewed()) { <div class="tools" [class.three]="!picking() && !reviewed()">@if (picking()) { <button class="btn" type="button" (click)="all()">{{ chosen().length === list().length ? 'Ninguno' : 'Todos' }}</button><button class="btn" type="button" (click)="stop()">Cancelar</button> } @else { <button class="btn" type="button" [disabled]="!list().length" (click)="picking.set(true)"><ui-icon name="select"/>Seleccionar</button>@if (reviewed(); as t) { <a class="btn" routerLink="/etiquetar" [queryParams]="{ tag: t }"><ui-icon name="tags"/>Repasar</a> } @else { <button class="btn" type="button" [disabled]="oga.syncing()" (click)="oga.sync()" aria-label="Sincronizar con Ogacount"><ui-icon name="sync"/>{{ oga.syncing() ? 'Trayendo…' : 'Ogacount' }}</button><a class="btn" routerLink="/banco" aria-label="Importar del banco"><ui-icon name="landmark"/>Banco</a> } }</div> }
-    @if (list().length) { <move-list [list]="list()" [key]="q() + (tag() ?? '') + (cuenta() ?? '')" [removable]="true" [picking]="picking()" [picked]="picked()" (toggled)="toggle($event)"/> } @else { <section class="panel"><p class="muted">{{ match() ? 'No hay nada que coincida.' : 'Nada apuntado en este periodo.' }}</p></section> }
+    @if (list().length) { <move-list [list]="list()" [key]="q() + (tag() ?? '')" [removable]="true" [picking]="picking()" [picked]="picked()" (toggled)="toggle($event)"/> } @else { <section class="panel"><p class="muted">{{ match() ? 'No hay nada que coincida.' : 'Nada apuntado en este periodo.' }}</p></section> }
     @if (picking()) { <div class="bulk" role="toolbar" aria-label="Con lo elegido"><b role="status">{{ chosen().length }} {{ chosen().length === 1 ? 'elegido' : 'elegidos' }}</b><button class="btn" type="button" [disabled]="!chosen().length" (click)="tagging.set(true)"><ui-icon name="tags"/>Tags</button><button class="btn" type="button" [disabled]="!chosen().length" (click)="sharing.set(true)"><ui-icon name="users"/>Repartir</button><button class="btn danger icon" type="button" [disabled]="!chosen().length" (click)="remove()" aria-label="Borrar lo elegido"><ui-icon name="trash"/></button></div> } @else { <ui-actions/> }</main>
     @if (tagging()) { <tag-dialog [moves]="chosen()" (closed)="tagging.set(false); $event && stop()"/> }
     @if (sharing()) { <share-dialog [moves]="chosen()" (closed)="sharing.set(false); $event && stop()"/> }`,
@@ -41,16 +40,14 @@ export class MovesPage {
   private readonly data = inject(Data); private readonly period = inject(Period); private readonly router = inject(Router); private readonly toast = inject(Toast); private readonly undo = inject(Undo); readonly oga = inject(Ogacount);
   readonly picking = signal(false); readonly picked = signal<ReadonlySet<string>>(new Set()); readonly tagging = signal(false); readonly sharing = signal(false);
   /** Identificador de tag, en la dirección: así «atrás» quita el filtro. */
-  readonly tag = input<string>(); readonly cuenta = input<string>(); readonly q = signal(''); readonly signed = signed; readonly match = computed(() => matcher(this.q()));
+  readonly tag = input<string>(); readonly q = signal(''); readonly signed = signed; readonly match = computed(() => matcher(this.q()));
   readonly label = computed(() => { const id = this.tag(); return id ? (this.data.tags().find((c) => c.id === id) ?? { name: 'Sin tags' }) : null; });
-  readonly acc = computed(() => { const id = this.cuenta(); return id ? (this.data.accounts().find((a) => a.id === id) ?? { name: 'Cuenta borrada' }) : null; });
   readonly list = computed(() => {
-    const m = this.match(), id = this.tag(), acc = this.cuenta(), names = new Map(this.data.tags().map((c) => [c.id, c.name])), accs = new Map(this.data.accounts().map((a) => [a.id, a.name]));
-    const all = m ? this.data.movements().filter((x) => m([x.note, ...tagsOf(x).map((t) => names.get(t)), accs.get(x.account), accs.get(x.toAccount ?? '')], x.amount)) : within(this.data.movements(), this.period.range());
-    const base = acc ? all.filter((x) => x.account === acc || x.toAccount === acc) : all;
-    return id ? base.filter((x) => (names.has(id) ? tagsOf(x).includes(id) : !tagsOf(x).some((t) => names.has(t)))) : base;
+    const m = this.match(), id = this.tag(), names = new Map(this.data.tags().map((c) => [c.id, c.name]));
+    const all = m ? this.data.movements().filter((x) => m([x.note, ...tagsOf(x).map((t) => names.get(t))], x.amount)) : within(this.data.movements(), this.period.range());
+    return id ? all.filter((x) => (names.has(id) ? tagsOf(x).includes(id) : !tagsOf(x).some((t) => names.has(t)))) : all;
   });
-  readonly net = computed(() => { const a = this.cuenta(); return a ? this.list().reduce((s, m) => s + effectOn(m, a), 0) : totals(this.list()).net; });
+  readonly net = computed(() => totals(this.list()).net);
   /** Con un tag elegido se repasa ese; con «Sin tags», los que no tienen ninguno. */
   readonly reviewed = computed(() => (this.tag() ? (this.data.tags().some((t) => t.id === this.tag()) ? this.tag()! : '$sin') : null));
   /** Solo cuenta lo que está a la vista: al cambiar de mes o de búsqueda, no se borra nada que no se vea. */

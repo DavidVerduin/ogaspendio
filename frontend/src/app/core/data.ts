@@ -4,12 +4,13 @@ import { createScheduler } from '@shared/client/scheduler.js';
 import { createSync, SyncError } from '@shared/client/sync.js';
 import type { Op } from '@shared/src/ops.js';
 import { PREFS_ID } from '@shared/src/schema.js';
-import { tagsOf } from '@shared/src/stats.js';
+import { DEFAULT_ACCOUNT } from '@shared/src/seed.js';
+import { balance, tagsOf } from '@shared/src/stats.js';
 import { Look } from './look';
 import { Session } from './session';
 
-export interface Movement { id: string; type: 'expense' | 'income' | 'transfer'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; rule?: string | null; /** Repartido con Ogacount: el gasto de allí y su total. */ shared?: string | null; whole?: number | null; }
-export interface Rule { id: string; type: Movement['type']; amount: number; tags?: string[] | null; account: string; toAccount?: string | null; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
+export interface Movement { id: string; type: 'expense' | 'income'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; note?: string | null; rule?: string | null; /** Repartido con Ogacount: el gasto de allí y su total. */ shared?: string | null; whole?: number | null; }
+export interface Rule { id: string; type: Movement['type']; amount: number; tags?: string[] | null; account: string; note?: string | null; start: string; unit: 'dia' | 'semana' | 'mes' | 'anio'; every: number; from?: string | null; end?: string | null; paused?: boolean; }
 export interface Budget { id: string; tag: string; amount: number; }
 export interface Tag { id: string; name: string; kind: 'expense' | 'income'; icon: string; color: string; order?: number; archived?: boolean; }
 export interface Account { id: string; name: string; icon: string; color: string; initial?: number; order?: number; archived?: boolean; }
@@ -39,14 +40,21 @@ export class Data {
   private readonly net = signal<{ busy: boolean; error: any }>({ busy: false, error: null });
   private readonly list = <T>(entity: string) => computed(() => { this.tick(); return (this.engine?.all(entity) ?? []) as T[]; });
 
-  readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule'); readonly budgets = this.list<Budget>('budget');
+  /** Todo el dinero es una sola cuenta. Por dentro sigue habiendo cuentas, para leer y deshacer lo antiguo; los traspasos entre ellas no cambian nada, así que no se enseñan. */
+  private readonly own = <T extends { type: string }>(l: () => T[]) => computed(() => l().filter((x) => x.type !== 'transfer'));
+  readonly movements = this.own(this.list<Movement>('movement')); readonly rules = this.own(this.list<Rule>('rule')); readonly budgets = this.list<Budget>('budget');
   private readonly labels = this.list<Tag>('tag'); private readonly accs = this.list<Account>('account');
-  readonly tags = computed(() => byOrder(this.labels())); readonly accounts = computed(() => byOrder(this.accs()));
+  readonly tags = computed(() => byOrder(this.labels()));
+  /** Dónde se apunta todo. */
+  readonly account = computed(() => { const l = this.accs(); return (l.find((a) => a.id === DEFAULT_ACCOUNT) ?? byOrder(l)[0])?.id ?? ''; });
+  /** Lo que había antes del primer movimiento. */
+  readonly initial = computed(() => this.accs().reduce((a, x) => a + (x.initial ?? 0), 0));
+  balance(until: string) { return balance(this.movements(), until, this.initial()); }
   /** Gastos e ingresos sin ningún tag. */
-  readonly untagged = computed(() => { const known = new Set(this.labels().map((t) => t.id)); return this.movements().filter((m) => m.type !== 'transfer' && !tagsOf(m).some((t) => known.has(t))); });
-  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean; ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }; });
+  readonly untagged = computed(() => { const known = new Set(this.labels().map((t) => t.id)); return this.movements().filter((m) => !tagsOf(m).some((t) => known.has(t))); });
+  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean; ogaSince?: string; ogaOff?: string[] }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
-  readonly ready = computed(() => this.accounts().length > 0);
+  readonly ready = computed(() => this.accs().length > 0);
   /** Cambios que se están escribiendo en el dispositivo: hasta que terminan, cerrar la aplicación los perdería. */
   readonly saving = signal(0);
   readonly pending = computed(() => { this.tick(); return this.engine?.pending ?? 0; });
@@ -92,7 +100,7 @@ export class Data {
   seeNotices() { return this.engine!.seeNotices(); }
   get device() { return this.engine?.device ?? ''; }
   setTheme(theme: string) { this.look.set(theme); return this.setPrefs({ theme }); }
-  setPrefs(fields: { theme?: string; usage?: boolean; ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
+  setPrefs(fields: { theme?: string; usage?: boolean; ogaSince?: string; ogaOff?: string[] }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
   /** No lo cambia la persona a propósito: «Deshacer» no debe traerlo de vuelta. */
   tutorialSeen() { return this.write(() => this.engine!.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { tutorial: true } }], { track: false })); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */

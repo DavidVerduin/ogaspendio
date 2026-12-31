@@ -10,12 +10,11 @@ test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, 
   await page.getByRole('button', { name: 'Rehacer' }).click(); await expect(page.locator('move-row').getByRole('link', { name: /Supermercado/ })).toBeVisible(); await expect(synced(page)).toBeVisible(); expect(errors).toEqual([]);
 });
 
-test('nota, fecha, cuenta e ingreso', async ({ browser }, info) => {
+test('nota, fecha e ingreso', async ({ browser }, info) => {
   const { page } = await newUser(browser, info); await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+01:00')); await page.goto('/'); await page.getByRole('link', { name: 'Apuntar ingreso' }).click(); await amount(page, '1300,5');
-  await page.getByLabel('Fecha').fill('2026-01-31'); await page.getByLabel('Cuenta').selectOption('Tarjeta'); await page.getByLabel('Nota').fill('Enero'); await page.getByRole('button', { name: 'Nómina' }).click();
+  await page.getByLabel('Fecha').fill('2026-01-31'); await page.getByLabel('Nota').fill('Enero'); await page.getByRole('button', { name: 'Nómina' }).click();
   await expect(page.getByText('guardado · 31 ene')).toBeVisible(); await page.getByRole('radio', { name: 'Año' }).click(); // en otro mes: el aviso dice dónde ha quedado
-  await expect(page.locator('move-row').getByRole('link', { name: /Nómina Enero · Tarjeta \+1\.300,50/ })).toBeVisible();
-  await page.getByRole('link', { name: 'Apuntar gasto' }).click(); await expect(page.getByLabel('Cuenta')).toHaveValue('cuenta-tarjeta'); // recuerda la última cuenta
+  await expect(page.locator('move-row').getByRole('link', { name: /Nómina Enero \+1\.300,50/ })).toBeVisible();
 });
 
 test('sin importe no guarda: lo pide y luego basta con guardar', async ({ browser }, info) => {

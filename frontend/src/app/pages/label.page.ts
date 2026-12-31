@@ -37,7 +37,7 @@ export class LabelPage {
   readonly ideas = computed(() => { const p = this.pile(), live = new Set(this.data.tags().filter((t) => !t.archived && t.id !== this.old()?.id).map((t) => t.id)); return p ? this.suggest()(p.type, p.note, 40).filter((id) => live.has(id)).slice(0, 4) : []; });
   readonly about = computed(() => {
     const l = this.pile()!.moves, year = today().slice(0, 4), day = (d: string) => format(d, { day: 'numeric', month: 'short', ...(d.startsWith(year) ? {} : { year: 'numeric' }) }), first = l[l.length - 1].date, last = l[0].date;
-    return l.length === 1 ? `${day(last)} · ${this.data.accounts().find((a) => a.id === l[0].account)?.name ?? '(cuenta borrada)'}` : `${l.length} movimientos con esta nota, ${first === last ? `el ${day(last)}` : `del ${day(first)} al ${day(last)}`}`;
+    return l.length === 1 ? day(last) : `${l.length} movimientos con esta nota, ${first === last ? `el ${day(last)}` : `del ${day(first)} al ${day(last)}`}`;
   });
   tap(id: string) { if (this.many()) this.picked.update((l) => flip(l, id)); else void this.assign([id]); }
   split(key: string) { this.apart.update((s) => new Set(s).add(key)); }

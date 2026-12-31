@@ -48,7 +48,7 @@ test('dos ficheros que se solapan, o el mismo dos veces, no duplican', async () 
 test('lo que parece ya apuntado sale sin marcar, una vez por cada movimiento', async () => {
   const m = (/** @type {any} */ x) => ({ id: 'm', type: 'expense', amount: 450, date: '2026-12-22', account: 'c1', ...x }), doubts = async (/** @type {any[]} */ movements, o = {}) => (await plan(REVOLUT, { movements, ...o })).items.filter((x) => x.doubt === 'repetido').map((x) => [x.date, x.type, x.amount]);
   assert.deepEqual(await doubts([m({})]), [['2026-12-21', 'expense', 450]]); assert.equal((await doubts([m({}), m({ id: 'n', date: '2026-12-18' })])).length, 2); assert.deepEqual(await doubts([m({ date: '2026-12-17' }), m({ date: '2026-12-25' }), m({ amount: 451 })]), []); assert.deepEqual(await doubts([m({ type: 'income' })]), [['2026-12-25', 'income', 450]]);
-  assert.deepEqual(await doubts([m({ amount: 680, whole: 2040 })]), [['2026-12-22', 'expense', 2040]], 'de un gasto repartido cuenta lo que se pagó'); assert.deepEqual(await doubts([m({ type: 'transfer', amount: 10000, date: '2026-12-20' })]), [['2026-12-20', 'income', 10000]]);
+  assert.deepEqual(await doubts([m({ amount: 680, whole: 2040 })]), [['2026-12-22', 'expense', 2040]], 'de un gasto repartido cuenta lo que se pagó');
   const { items } = await plan(REVOLUT), bar = items.filter((x) => x.date === '2026-12-21'); assert.deepEqual(await doubts([m({ id: bar[0].id })], { state: (/** @type {string} */ id) => (id === bar[0].id ? 'alive' : null) }), [], 'el que ya se importó de este fichero no tapa a otro igual');
 });
 
@@ -117,7 +117,7 @@ test('los identificadores no cambian nunca: si lo hicieran, volver a importar un
 
 test('salen de lo más nuevo a lo más viejo, y dentro del día en el orden del banco', async () => assert.deepEqual((await plan(`Fecha;Concepto;Importe\n${['02;a', '04;b', '01;c', '04;d', '03;e', '02;f'].map((x) => `${x.replace(';', '/12/2026;')};-1,00\n`).join('')}`)).items.map((x) => x.note), ['b', 'd', 'e', 'a', 'f', 'c']));
 
-test('un movimiento tapa la fila más cercana en el tiempo, y una transferencia vale en los dos sentidos', async () => {
+test('un movimiento tapa la fila más cercana en el tiempo, y solo si va en el mismo sentido', async () => {
   const f = 'Fecha;Concepto;Importe\n05/12/2026;lejos;-9,00\n03/12/2026;cerca;-9,00\n01/12/2026;antes;-9,00\n', m = { id: 'm', type: 'expense', amount: 900, date: '2026-12-03', account: 'c' }, hit = async (/** @type {any[]} */ movements) => (await plan(f, { movements })).items.filter((x) => x.doubt).map((x) => `${x.note} ${x.doubt}`);
-  assert.deepEqual(await hit([m]), ['cerca repetido']); assert.deepEqual(await hit([m, { ...m, id: 'n', date: '2026-12-06' }]), ['lejos repetido', 'cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'transfer' }]), ['cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'income' }]), []);
+  assert.deepEqual(await hit([m]), ['cerca repetido']); assert.deepEqual(await hit([m, { ...m, id: 'n', date: '2026-12-06' }]), ['lejos repetido', 'cerca repetido']); assert.deepEqual(await hit([{ ...m, type: 'income' }]), []);
 });

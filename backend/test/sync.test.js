@@ -32,7 +32,7 @@ const server = (s, user) => { const out = [...rebuild(s.db, user).values()].sort
 
 test('primera sincronización: trae los datos de partida una sola vez', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); await a.sync(); await b.sync(); await a.sync();
-  assert.equal(a.engine.all('tag').length, 15); assert.equal(a.engine.all('account').length, 2); assert.deepEqual(all(a.engine), all(b.engine)); server(s, c.user.id);
+  assert.equal(a.engine.all('tag').length, 15); assert.equal(a.engine.all('account').length, 1); assert.deepEqual(all(a.engine), all(b.engine)); server(s, c.user.id);
 });
 test('lo elegido antes de la primera sincronización no lo pisan los datos de partida', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c, { now: () => Date.now() - 5000 }), b = await device(c); await a.engine.run([{ do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme: 'ciruela' } }]); await a.sync(); await b.sync();

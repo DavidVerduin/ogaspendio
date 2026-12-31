@@ -52,11 +52,12 @@ export function dateOf(v, dayFirst) {
 }
 
 /**
- * Lee el fichero y prepara los cambios, sin aplicarlos. Las cuentas y los tags que falten se crean. Una fila puede llevar varios tags, separados por una barra vertical.
+ * Lee el fichero y prepara los cambios, sin aplicarlos. Los tags que falten se crean. Una fila puede llevar varios, separados por una barra vertical.
+ * Todo entra en la misma cuenta, vengan de las que vengan; los traspasos entre ellas se cuentan y no entran, porque no cambian el total.
  * @param {string} text
- * @param {{ tags: Named[], accounts: (Named & { initial?: number })[], state: (id: string) => 'alive' | 'deleted' | null, dayFirst?: boolean }} o
+ * @param {{ tags: Named[], account: string, opening?: number, state: (id: string) => 'alive' | 'deleted' | null, dayFirst?: boolean }} o
  */
-export function planImport(text, { tags, accounts, state, dayFirst }) {
+export function planImport(text, { tags, account, opening = 0, state, dayFirst }) {
   const rows = parseCsv(text), head = (rows[0] ?? []).map(plain);
   /** @type {Record<string, number>} */
   const col = {};
@@ -72,16 +73,10 @@ export function planImport(text, { tags, accounts, state, dayFirst }) {
   /** @type {Problem[]} */
   const problems = [];
   /** @type {Map<string, string>} */
-  const byName = new Map(tags.map((c) => [`${c.kind}|${plain(c.name)}`, c.id])), accs = new Map(accounts.map((a) => [plain(a.name), a.id])), opening = new Map(), seen = new Map(), currencies = new Set();
-  let already = 0, from = '', to = '', newTags = 0, newAccs = 0, income = 0, expense = 0;
+  const byName = new Map(tags.map((c) => [`${c.kind}|${plain(c.name)}`, c.id])), seen = new Map(), currencies = new Set();
+  let already = 0, from = '', to = '', newTags = 0, transfers = 0, initial = 0, income = 0, expense = 0;
   /** @param {string} id @param {string} entity @param {Record<string, any>} fields */
   const make = (id, entity, fields) => making.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity, id, fields });
-  /** @param {string} name */
-  const account = (name) => {
-    const n = name || 'Efectivo', k = plain(n); let id = accs.get(k);
-    if (!id) { id = `cta-imp-${hash(k)}`; accs.set(k, id); if (state(id) !== 'alive') { make(id, 'account', { name: n.slice(0, 40), icon: 'wallet', color: COLORS[accs.size % COLORS.length], initial: 0, order: 100 + newAccs++, archived: false }); } }
-    return id;
-  };
   /** @param {string} n @param {string} kind */
   const tag = (n, kind) => {
     const k = `${kind}|${plain(n)}`; let id = byName.get(k);
@@ -98,26 +93,24 @@ export function planImport(text, { tags, accounts, state, dayFirst }) {
     if (at(r, 'currency')) currencies.add(at(r, 'currency').toUpperCase());
     const key = [date, cents, plain(at(r, 'account')), plain(cat), at(r, 'note'), at(r, 'to')].join('|'), n = (seen.get(key) ?? 0) + 1; seen.set(key, n);
     const own = at(r, 'id'), id = ID.test(own) ? own : `imp-${hash(key)}-${n}`, amount = Math.abs(cents), note = at(r, 'note').slice(0, 300), t = kind ? null : TRANSFER.exec(cat);
-    // Monefy apunta cada transferencia dos veces, una por cuenta: solo cuenta la salida.
-    if (t && cents > 0) return;
-    if (!kind && OPENING.test(cat)) { const a = account(at(r, 'account')); opening.set(a, (opening.get(a) ?? 0) + cents); return; }
+    // Monefy apunta cada traspaso dos veces, una por cuenta: se cuenta la salida.
+    if (t || kind === 'transfer') { if (cents < 0 || kind) transfers++; return; }
+    if (!kind && OPENING.test(cat)) { initial += cents; return; }
     if (!from || date < from) from = date; if (date > to) to = date;
-    const type = kind ?? (t ? 'transfer' : cents > 0 ? 'income' : 'expense');
-    if (type === 'income') income += amount; else if (type === 'expense') expense += amount;
+    const type = kind ?? (cents > 0 ? 'income' : 'expense');
+    if (type === 'income') income += amount; else expense += amount;
     if (state(id) === 'alive') { already++; return; }
-    const a = account(at(r, 'account')), b = type === 'transfer' ? account(t ? t[2] : at(r, 'to')) : null;
-    if (a === b) { problems.push({ line, error: 'Transferencia a la misma cuenta' }); return; }
-    moves.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity: 'movement', id, fields: { type, amount, date, at: i, tags: b ? [] : tagsIn(cat, type), account: a, toAccount: b, note } });
+    moves.push(state(id) === 'deleted' ? { do: 'restore', id } : { do: 'create', entity: 'movement', id, fields: { type, amount, date, at: i, tags: tagsIn(cat, type), account, note } });
   });
-  // El saldo inicial solo se pone en las cuentas nuevas: en las que ya existen podría contarse dos veces.
-  for (const c of making) if (c.do === 'create' && opening.has(c.id ?? '')) c.fields.initial = opening.get(c.id ?? '');
-  return { changes: [...making, ...moves], count: moves.length, already, problems, from, to, income, expense, newTags, newAccounts: newAccs, dayFirst: first, ambiguous: known === null && body.length > 0, currencies: [...currencies] };
+  // El saldo inicial solo se pone si no había: al repetir la importación se contaría dos veces.
+  if (initial && !opening) making.push({ do: 'edit', id: account, changes: { initial } });
+  return { changes: [...making, ...moves], count: moves.length, already, problems, from, to, income, expense, newTags, transfers, dayFirst: first, ambiguous: known === null && body.length > 0, currencies: [...currencies] };
 }
 
-/** @param {any[]} movements @param {{ tags: Named[], accounts: Named[] }} o */
-export function exportCsv(movements, { tags, accounts }) {
-  const names = new Map(tags.map((c) => [c.id, c.name.replaceAll('|', '/')])), acc = new Map(accounts.map((a) => [a.id, a.name])), name = (/** @type {Map<string, string>} */ m, /** @type {string} */ id) => safeText(m.get(id) ?? '');
+/** @param {any[]} movements @param {Named[]} tags */
+export function exportCsv(movements, tags) {
+  const names = new Map(tags.map((c) => [c.id, c.name.replaceAll('|', '/')]));
   const amount = (/** @type {any} */ m) => { const n = `${Math.floor(m.amount / 100)},${String(m.amount % 100).padStart(2, '0')}`; return m.type === 'income' ? n : `-${n}`; };
-  return toCsv([['fecha', 'tipo', 'cuenta', 'cuenta destino', 'tags', 'importe', 'nota', 'id'], ...[...movements].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at ?? 0) - (b.at ?? 0)))
-    .map((m) => [m.date, TYPES[/** @type {'income'} */ (m.type)], name(acc, m.account), name(acc, m.toAccount), safeText(tagsOf(m).map((t) => names.get(t)).filter(Boolean).join('|')), amount(m), safeText(m.note ?? ''), m.id])]);
+  return toCsv([['fecha', 'tipo', 'tags', 'importe', 'nota', 'id'], ...[...movements].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : (a.at ?? 0) - (b.at ?? 0)))
+    .map((m) => [m.date, TYPES[/** @type {'income'} */ (m.type)], safeText(tagsOf(m).map((t) => names.get(t)).filter(Boolean).join('|')), amount(m), safeText(m.note ?? ''), m.id])]);
 }

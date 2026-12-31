@@ -16,8 +16,8 @@ export class Describe {
     if (count > 1) { const same = ops.every((x) => x.entity === o.entity && x.kind === o.kind), n = NOUN[o.entity]; return same && n ? `${count} ${n[1]} ${DONE[o.kind][n[2]]}s` : `${count} cambios a la vez`; }
     const f = { ...this.data.peek(o.entityId), ...o.after };
     if (o.entity === 'movement') {
-      const what = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' }[f['type'] as string] ?? 'Movimiento', tags = this.undo.names(f['tags']), g = what === 'Transferencia' ? 1 : 0;
-      return o.kind === 'edit' ? `${what}${tags ? ` de ${tags}` : ''} ${DONE['edit'][g]}` : `${what} de ${euros(f['amount'] ?? 0)}${tags ? ` en ${tags}` : ''}${o.kind === 'create' ? '' : ` ${DONE[o.kind][g]}`}`;
+      const what = { expense: 'Gasto', income: 'Ingreso', transfer: 'Traspaso' }[f['type'] as string] ?? 'Movimiento', tags = this.undo.names(f['tags']);
+      return o.kind === 'edit' ? `${what}${tags ? ` de ${tags}` : ''} ${DONE['edit'][0]}` : `${what} de ${euros(f['amount'] ?? 0)}${tags ? ` en ${tags}` : ''}${o.kind === 'create' ? '' : ` ${DONE[o.kind][0]}`}`;
     }
     if (o.entity === 'prefs') return 'Ajustes modificados';
     const n = NOUN[o.entity] ?? ['dato', 'datos', 0], name = f['name'] ?? (this.undo.names(f['tags'] ?? f['tag']) || null); return `${n[0][0].toUpperCase()}${n[0].slice(1)}${name ? ` «${name}»` : ''} ${DONE[o.kind][n[2]]}`;

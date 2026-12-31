@@ -2,7 +2,7 @@
 import { addDays, daysBetween, format } from './dates.js';
 
 /** @typedef {'dia' | 'semana' | 'mes' | 'anio'} PeriodKind */
-/** @typedef {{ type: string, amount: number, date: string, tags?: string[] | null, account?: string, toAccount?: string | null, at?: number }} Move */
+/** @typedef {{ type: string, amount: number, date: string, tags?: string[] | null, at?: number }} Move */
 export const PERIODS = /** @type {const} */ (['dia', 'semana', 'mes', 'anio']);
 const pad = (/** @type {number} */ n, w = 2) => String(n).padStart(w, '0');
 const parts = (/** @type {string} */ d) => d.split('-').map(Number);
@@ -35,17 +35,8 @@ export function periodName(kind, date, now) {
 export const within = (list, p) => list.filter((m) => m.date >= p.from && m.date <= p.to);
 /** De más reciente a más antiguo. @template {Move & { id: string }} T @param {T[]} list @returns {T[]} */
 export const newest = (list) => [...list].sort((a, b) => (a.date !== b.date ? (a.date < b.date ? 1 : -1) : (b.at ?? 0) - (a.at ?? 0) || (a.id < b.id ? 1 : -1)));
-/** Lo que un movimiento suma o resta al total. Una transferencia no cambia nada. @param {Move} m */
+/** Lo que un movimiento suma o resta al total. Un traspaso antiguo no cambia nada. @param {Move} m */
 export const effect = (m) => (m.type === 'income' ? m.amount : m.type === 'expense' ? -m.amount : 0);
-
-/** Lo que un movimiento suma o resta a una cuenta concreta. Una transferencia sale de una y entra en otra. @param {Move} m @param {string} account */
-export const effectOn = (m, account) => (m.type === 'transfer' ? (m.toAccount === account ? m.amount : 0) - (m.account === account ? m.amount : 0) : m.account === account ? effect(m) : 0);
-/** Saldo de cada cuenta hasta un día, incluido. @param {Move[]} list @param {{ id: string, initial?: number }[]} accounts @param {string} until @returns {Map<string, number>} */
-export function balances(list, accounts, until) {
-  const out = new Map(accounts.map((a) => [a.id, a.initial ?? 0]));
-  for (const m of list) if (m.date <= until) for (const id of new Set([m.account, m.type === 'transfer' ? m.toAccount : null])) if (id && out.has(id)) out.set(id, /** @type {number} */ (out.get(id)) + effectOn(m, id));
-  return out;
-}
 
 /** @param {Move[]} list */
 export function totals(list) {
@@ -65,8 +56,8 @@ export function byTag(list, type) {
   for (const m of list) if (m.type === type) for (const k of tagsOf(m).length ? tagsOf(m) : [null]) { const x = by.get(k) ?? { tag: k, amount: 0, count: 0 }; x.amount += m.amount; x.count++; by.set(k, x); }
   return [...by.values()].sort((a, b) => b.amount - a.amount || ((a.tag ?? '') < (b.tag ?? '') ? -1 : 1));
 }
-/** Dinero en todas las cuentas hasta un día, incluido. @param {Move[]} list @param {{ initial?: number }[]} accounts @param {string} until */
-export const balance = (list, accounts, until) => list.reduce((a, m) => (m.date <= until ? a + effect(m) : a), accounts.reduce((a, x) => a + (x.initial ?? 0), 0));
+/** Dinero que hay al acabar un día. `opening`: lo que había antes del primer movimiento. @param {Move[]} list @param {string} until @param {number} [opening] */
+export const balance = (list, until, opening = 0) => list.reduce((a, m) => (m.date <= until ? a + effect(m) : a), opening);
 /** Por días, de más reciente a más antiguo. @template {Move & { id: string }} T @param {T[]} list */
 export function byDay(list) {
   /** @type {{ date: string, net: number, items: T[] }[]} */
