@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { APIRequestContext, Browser, BrowserContext, expect, Page, test as base, TestInfo } from '@playwright/test';
+import { format } from '../../shared/src/dates.js';
 import { stampOf } from '../../shared/src/hlc.js';
 import { createOp, editOp, OP_VERSION } from '../../shared/src/ops.js';
 import { PREFS_ID } from '../../shared/src/schema.js';
@@ -51,6 +52,11 @@ export async function settled(page: Page) { await page.evaluate(() => new Promis
 /** Teclea un importe tocando el teclado de la pantalla. */
 export async function amount(page: Page, keys: string) {
   for (const k of keys) await page.getByRole('group', { name: 'Teclado de importes' }).getByRole('button', { name: k === ',' ? 'Coma' : k, exact: true }).click();
+}
+/** Elige un día en el calendario: lo abre, va a su mes desde la vista de los años y lo toca. */
+export async function pickDate(page: Page, label: string, date: string) {
+  await page.getByRole('button', { name: `${label}: ` }).click(); const box = page.getByRole('dialog', { name: label }); await box.locator('.title').click(); await box.getByRole('button', { name: format(date, { month: 'long', year: 'numeric' }), exact: true }).click();
+  await box.locator(`[data-day="${date}"]`).click(); await expect(box).toHaveCount(0);
 }
 /** Apunta un gasto (o ingreso) desde el inicio, con los mismos toques que una persona. */
 export async function spend(page: Page, keys: string, tag: string, kind = 'gasto') {

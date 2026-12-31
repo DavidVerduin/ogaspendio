@@ -10,20 +10,21 @@ import { Data, Rule } from '../core/data';
 import { Period } from '../core/period';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
+import { DateField } from '../ui/date-field';
 import { Icon } from '../ui/icon';
 import { flip, TagPicker } from '../ui/tag-picker';
 import { Topbar } from '../ui/topbar';
 
 /** Crear o cambiar un recurrente. Cambiarlo solo afecta a lo que aún no se ha apuntado. */
 @Component({
-  selector: 'page-rule', imports: [Topbar, Icon, TagPicker], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-rule', imports: [DateField, Topbar, Icon, TagPicker], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (ready()) { <ui-topbar [heading]="id() ? 'Recurrente' : 'Nuevo recurrente'" back="/recurrentes"/><main class="page"><form class="panel" (submit)="$event.preventDefault(); save()">
       <div class="seg" role="radiogroup" aria-label="Tipo">@for (t of types; track t.id) { <button type="button" role="radio" [attr.aria-checked]="type() === t.id" (click)="setType(t.id)">{{ t.name }}</button> }</div>
       <label class="field"><span>Importe (€)</span><input class="big num" [value]="amount()" (input)="amount.set($any($event.target).value)" inputmode="decimal" placeholder="0,00" required autocomplete="off"></label>
       <div class="field"><span>Tags</span><tag-picker [kind]="type()" [picked]="tags()" (tapped)="flip($event)"/></div>
       <label class="field"><span>Nota</span><input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" placeholder="Alquiler, gimnasio…" autocomplete="off"></label>
       <div class="two"><label class="field"><span>Se repite cada</span><input type="number" min="1" max="99" step="1" [value]="every()" (input)="every.set(+$any($event.target).value)" required></label><label class="field"><span>Unidad</span><select (change)="unit.set($any($event.target).value)">@for (u of units; track u.id) { <option [value]="u.id" [selected]="u.id === unit()">{{ every() === 1 ? u.one : u.many }}</option> }</select></label></div>
-      <div class="two"><label class="field"><span>{{ id() ? 'Próxima vez' : 'Primera vez' }}</span><input type="date" [value]="date()" [min]="min()" (change)="date.set($any($event.target).value)" required></label><label class="field"><span>Hasta (opcional)</span><input type="date" [value]="end()" (change)="end.set($any($event.target).value)"></label></div>
+      <div class="two"><div class="field"><span>{{ id() ? 'Próxima vez' : 'Primera vez' }}</span><date-field [label]="id() ? 'Próxima vez' : 'Primera vez'" [value]="date()" [min]="min()" (changed)="date.set($event)"/></div><div class="field"><span>Hasta (opcional)</span><date-field label="Hasta" [value]="end()" [min]="date()" [optional]="true" (changed)="end.set($event)"/></div></div>
       @if (now()) { <p class="small muted" role="status">{{ now() === 1 ? 'Al guardar se apuntará 1 movimiento.' : 'Al guardar se apuntarán ' + now() + ' movimientos, uno por cada fecha pasada.' }}</p> }
       <button class="btn primary">Guardar</button></form>
       @if (id()) { <button class="btn danger" type="button" (click)="remove()"><ui-icon name="trash"/>Borrar</button><p class="small muted">Lo que ya se ha apuntado se queda como está.</p> }</main> }`,
