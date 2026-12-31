@@ -22,6 +22,8 @@ const bool = one(true, false), color = (/** @type {unknown} */ v) => typeof v ==
 const ref = (/** @type {unknown} */ v) => typeof v === 'string' && ID.test(v);
 /** «grupo/gasto» de Ogacount. @type {Check} */
 const link = (v) => typeof v === 'string' && /^[\w-]{1,64}\/[\w-]{1,64}$/.test(v);
+/** @type {Check} */
+const groups = (v) => Array.isArray(v) && v.length <= 200 && v.every((x) => typeof x === 'string' && /^[\w-]{1,64}$/.test(x)) && new Set(v).size === v.length;
 export const MAX_TAGS = 20;
 /** Sin repetir. El primero da el icono y el color. @type {Check} */
 const refs = (v) => Array.isArray(v) && v.length <= MAX_TAGS && v.every(ref) && new Set(v).size === v.length;
@@ -51,7 +53,7 @@ export const SCHEMA = {
   },
   // Límite de gasto al mes. Uno por tag, con identificador fijo (`budgetId`).
   budget: { fields: { tag: ref, amount: int(1, MAX_AMOUNT) }, required: ['tag', 'amount'], refs: { tag: 'tag' } },
-  // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos. `usage`: medición de uso, activa salvo que valga false. `tutorial`: ya se ha visto.
-  prefs: { fields: { theme: text(1, 20), usage: bool, tutorial: bool }, required: [], refs: {} },
+  // Uno por usuario, con identificador fijo (PREFS_ID): así el tema elegido llega a todos sus dispositivos. `usage`: medición de uso, activa salvo que valga false. `tutorial`: ya se ha visto. `oga…`: a qué cuenta va lo que llega de Ogacount, desde qué fecha y qué grupos no se traen.
+  prefs: { fields: { theme: text(1, 20), usage: bool, tutorial: bool, ogaAccount: ref, ogaSince: isDate, ogaOff: groups }, required: [], refs: { ogaAccount: 'account' } },
 };
 export const PREFS_ID = 'preferencias';

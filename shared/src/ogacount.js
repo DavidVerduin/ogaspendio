@@ -3,6 +3,7 @@
  * el total va en `whole` y el gasto de allí, en `shared` («grupo/gasto»). Mi parte la calcula siempre Ogacount, nunca esta aplicación.
  */
 import { hash } from './exchange.js';
+import { isDate } from './schema.js';
 
 /** @typedef {import('./stats.js').Move & { id: string, note?: string | null, whole?: number | null, shared?: string | null }} Shared */
 /** @typedef {{ total: number, share: number }} Part total del gasto y mi parte, en céntimos */
@@ -41,3 +42,36 @@ export function settle(m, shared, { total, share }) {
 }
 /** Vuelve a ser un gasto entero mío. @param {Shared} m @returns {Change} */
 export const release = (m) => ({ do: 'edit', id: m.id, changes: { amount: m.whole ?? m.amount, whole: null, shared: null } });
+
+/** @typedef {Part & { id: string, kind: string, title: string, date: string, deleted: boolean }} Remote gasto de Ogacount; `share`: lo que me toca */
+/** Movimiento de aquí para un gasto de allí. Sale del gasto: dos dispositivos que sincronizan a la vez no lo duplican. @param {string} link */
+export const importedId = (link) => `ogc-${hash(link)}`;
+
+/**
+ * Qué cambiar aquí para que coincida con Ogacount. No cambia nada por sí misma.
+ * - Lo que salió de aquí se reconoce por su identificador y no llega dos veces. Si el enlace se perdió (se cortó a mitad, o se deshizo), se recupera.
+ * - Lo que se borró aquí no vuelve, salvo con `again`; `hidden` dice cuántos son.
+ * - Del resto se trae lo que tenga fecha desde `since`. Después solo se sigue el importe: la nota y los tags son de aquí.
+ * @param {{ group: string, expenses: Remote[] }[]} groups
+ * @param {{ user: string, movements: Shared[], known: (id: string) => boolean, account: string, since: string, at: number, again?: boolean }} o
+ */
+export function planSync(groups, { user, movements, known, account, since, at, again = false }) {
+  /** @type {Map<string, Shared>} */
+  const byLink = new Map(), byMark = new Map(), alive = new Set(movements.map((m) => m.id)), own = userMark(user);
+  for (const m of movements) if (m.shared) byLink.set(m.shared, m); else if (canShare(m)) byMark.set(markOf(user, m.id), m);
+  const out = { changes: /** @type {Change[]} */ ([]), added: 0, updated: 0, removed: 0, hidden: 0 };
+  for (const { group, expenses } of groups) for (const e of expenses) {
+    const link = linkOf(group, e.id), mine = e.id.startsWith(own), mark = e.id.replace(/\d+$/, ''), m = byLink.get(link) ?? (mine && !e.deleted ? byMark.get(mark) : undefined);
+    if (m) {
+      byMark.delete(mark);
+      const change = !e.deleted ? settle(m, link, e)[0] : sharedByMe(m, user) ? release(m) : /** @type {Change} */ ({ do: 'delete', id: m.id });
+      if (change) { out.changes.push(change); if (change.do === 'delete') out.removed++; else out.updated++; }
+    } else if (!e.deleted && !mine && e.share > 0 && isDate(e.date) && e.date >= since) {
+      const id = importedId(link), fields = { type: e.kind === 'income' ? 'income' : 'expense', amount: e.share, whole: e.total, shared: link, date: e.date, at: at + out.added, note: e.title, tags: [], account, toAccount: null };
+      if (alive.has(id)) continue; // está aquí sin su enlace: se deshizo un cambio suyo, y no hay nada que traer
+      if (known(id) && !again) { out.hidden++; continue; }
+      out.changes.push({ do: 'set', entity: 'movement', id, fields }); out.added++;
+    }
+  }
+  return out;
+}

@@ -8,7 +8,7 @@ import crypto from 'node:crypto';
 export function fakeOgacount() {
   const users = new Map(), sessions = new Map(), groups = new Map(), state = { status: 0, calls: [] };
   const bad = (status, error) => { throw Object.assign(new Error(error), { status }); }, id = () => crypto.randomBytes(16).toString('base64url');
-  const partsOf = (e, g) => { const l = e.items.flatMap((i) => i.shares), sum = l.reduce((a, s) => a + s.value, 0), total = e.items.reduce((a, i) => a + i.amount, 0), out = new Map(l.map((s) => [s.member, Math.floor((total * s.value) / sum)])); let rest = total - [...out.values()].reduce((a, v) => a + v, 0); for (const k of out.keys()) if (rest-- > 0) out.set(k, out.get(k) + 1); return out; };
+  const partsOf = (e, g) => { const l = e.items.flatMap((i) => i.shares), sum = l.reduce((a, s) => a + s.value, 0), total = e.items.reduce((a, i) => a + i.amount, 0) + e.extras.reduce((a, x) => a + (x.kind === 'discount' ? -x.amount : x.amount), 0), out = new Map(l.map((s) => [s.member, Math.floor((total * s.value) / sum)])); let rest = total - [...out.values()].reduce((a, v) => a + v, 0); for (const k of out.keys()) if (rest-- > 0) out.set(k, out.get(k) + 1); return out; };
   const login = (user) => { const t = id(); sessions.set(t, user); return { out: user.pub, cookie: `ogacount_session=${t}; Path=/; HttpOnly; SameSite=Strict; Max-Age=100` }; };
   const ROUTES = [
     ['GET', /^\/health$/, () => ({ out: { status: 'ok', version: 'falso' } }), true],

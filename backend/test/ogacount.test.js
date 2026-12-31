@@ -47,6 +47,13 @@ test('lo que no se puede repartir se explica y no deja nada a medias', async (t)
   await command({ type: 'group.edit', changes: { members: [{ id: 'eva', active: false }, { id: 'luis', weight: 0 }] } }); assert.equal((await send([item(1)])).status, 400, 'quien ya no está en el grupo no reparte'); assert.equal((await send([item(1)], ['ana', 'luis'])).body.done[0].share, 2000, 'quien tiene coeficiente cero, si se le elige, cuenta como uno');
 });
 
+test('lista los gastos del grupo con mi parte, sin los pagos entre personas', async (t) => {
+  const { c, connect, base, command } = await setup(t); await connect(); const make = (id, x) => command({ type: 'expense.create', expense: { id, title: id, date: '2026-12-29', payers: [{ member: 'luis', amount: null }], items: [{ id: `${id}-1`, name: '', amount: 4000, shares: ALL.map((member) => ({ member, mode: 'weight', value: member === 'eva' ? 2 : 1 })) }], ...x } }), only = (member, amount = 4000) => [{ id: 'l1', name: '', amount, shares: [{ member, mode: 'weight', value: 1 }] }];
+  await make('cena'); await make('devolucion', { kind: 'income' }); await make('pago', { kind: 'transfer', items: only('ana') }); await make('ajeno', { items: only('eva') }); await make('borrado'); await command({ type: 'expense.delete', expense: 'borrado' }); await make('taxi', { extras: [{ id: 'x1', kind: 'tip', amount: 400, shares: null }, { id: 'x2', kind: 'discount', amount: 800, shares: null }] });
+  const r = await c.get(`${base}/expenses`); assert.equal(r.status, 200, r.raw); const by = Object.fromEntries(r.body.expenses.map(({ id, ...x }) => [id, x])), want = { title: '', kind: 'expense', date: '2026-12-29', deleted: false, total: 4000, share: 1000 }; assert.deepEqual(Object.keys(by).sort(), ['ajeno', 'borrado', 'cena', 'devolucion', 'taxi']);
+  assert.deepEqual(by.cena, { ...want, title: 'cena' }); assert.deepEqual(by.devolucion, { ...want, title: 'devolucion', kind: 'income' }); assert.deepEqual(by.ajeno, { ...want, title: 'ajeno', share: 0 }); assert.deepEqual(by.borrado, { ...want, title: 'borrado', deleted: true, share: 0 }); assert.deepEqual([by.taxi.total, by.taxi.share], [3600, 900]);
+});
+
 test('un grupo en otra moneda no se ofrece', async (t) => { const { c, connect, base } = await setup(t, { currency: 'USD' }); await connect(); assert.equal((await c.get('/api/ogacount/groups')).body.groups[0].ready, false); assert.equal((await c.get(base)).status, 422); });
 
 test('si la sesión de allí caduca, se pide conectar otra vez sin cerrar la de aquí', async (t) => {

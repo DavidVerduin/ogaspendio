@@ -4,6 +4,7 @@ import { signed } from '@shared/src/format.js';
 import { matcher } from '@shared/src/search.js';
 import { effectOn, tagsOf, totals, within } from '@shared/src/stats.js';
 import { Data } from '../core/data';
+import { Ogacount } from '../core/ogacount';
 import { Period } from '../core/period';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
@@ -27,7 +28,7 @@ import { Topbar } from '../ui/topbar';
     @if (!match()) { <period-bar/> }
     @if (!tag() && !match() && !picking()) { <tag-notice/> }
     <p class="count" role="status"><span class="muted">{{ list().length }} {{ list().length === 1 ? 'movimiento' : 'movimientos' }}{{ match() ? ' en todas las fechas' : '' }}</span><b class="num">{{ signed(net()) }}</b></p>
-    @if (list().length) { <div class="tools">@if (picking()) { <button class="btn" type="button" (click)="all()">{{ chosen().length === list().length ? 'Ninguno' : 'Todos' }}</button><button class="btn" type="button" (click)="stop()">Cancelar</button> } @else { <button class="btn" type="button" (click)="picking.set(true)"><ui-icon name="select"/>Seleccionar</button>@if (reviewed(); as t) { <a class="btn" routerLink="/etiquetar" [queryParams]="{ tag: t }"><ui-icon name="tags"/>Repasar</a> } }</div> }
+    @if (list().length || !reviewed()) { <div class="tools">@if (picking()) { <button class="btn" type="button" (click)="all()">{{ chosen().length === list().length ? 'Ninguno' : 'Todos' }}</button><button class="btn" type="button" (click)="stop()">Cancelar</button> } @else { <button class="btn" type="button" [disabled]="!list().length" (click)="picking.set(true)"><ui-icon name="select"/>Seleccionar</button>@if (reviewed(); as t) { <a class="btn" routerLink="/etiquetar" [queryParams]="{ tag: t }"><ui-icon name="tags"/>Repasar</a> } @else { <button class="btn" type="button" [disabled]="oga.syncing()" (click)="oga.sync()" aria-label="Sincronizar con Ogacount"><ui-icon name="sync"/>{{ oga.syncing() ? 'Trayendo…' : 'Ogacount' }}</button> } }</div> }
     @if (list().length) { <move-list [list]="list()" [key]="q() + (tag() ?? '') + (cuenta() ?? '')" [removable]="true" [picking]="picking()" [picked]="picked()" (toggled)="toggle($event)"/> } @else { <section class="panel"><p class="muted">{{ match() ? 'No hay nada que coincida.' : 'Nada apuntado en este periodo.' }}</p></section> }
     @if (picking()) { <div class="bulk" role="toolbar" aria-label="Con lo elegido"><b role="status">{{ chosen().length }} {{ chosen().length === 1 ? 'elegido' : 'elegidos' }}</b><button class="btn" type="button" [disabled]="!chosen().length" (click)="tagging.set(true)"><ui-icon name="tags"/>Tags</button><button class="btn" type="button" [disabled]="!chosen().length" (click)="sharing.set(true)"><ui-icon name="users"/>Repartir</button><button class="btn danger icon" type="button" [disabled]="!chosen().length" (click)="remove()" aria-label="Borrar lo elegido"><ui-icon name="trash"/></button></div> } @else { <ui-actions/> }</main>
     @if (tagging()) { <tag-dialog [moves]="chosen()" (closed)="tagging.set(false); $event && stop()"/> }
@@ -37,7 +38,7 @@ import { Topbar } from '../ui/topbar';
     @media(min-width:960px){ui-actions{order:-1} .bulk{position:sticky;left:auto;transform:none;bottom:1rem;width:auto}}`,
 })
 export class MovesPage {
-  private readonly data = inject(Data); private readonly period = inject(Period); private readonly router = inject(Router); private readonly toast = inject(Toast); private readonly undo = inject(Undo);
+  private readonly data = inject(Data); private readonly period = inject(Period); private readonly router = inject(Router); private readonly toast = inject(Toast); private readonly undo = inject(Undo); readonly oga = inject(Ogacount);
   readonly picking = signal(false); readonly picked = signal<ReadonlySet<string>>(new Set()); readonly tagging = signal(false); readonly sharing = signal(false);
   /** Identificador de tag, en la dirección: así «atrás» quita el filtro. */
   readonly tag = input<string>(); readonly cuenta = input<string>(); readonly q = signal(''); readonly signed = signed; readonly match = computed(() => matcher(this.q()));
