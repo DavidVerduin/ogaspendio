@@ -11,7 +11,7 @@ import { Period } from '../core/period';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Icon } from '../ui/icon';
-import { TagPicker } from '../ui/tag-picker';
+import { flip, TagPicker } from '../ui/tag-picker';
 import { Topbar } from '../ui/topbar';
 
 /** Crear o cambiar un recurrente. Cambiarlo solo afecta a lo que aún no se ha apuntado. */
@@ -20,7 +20,7 @@ import { Topbar } from '../ui/topbar';
   template: `@if (ready()) { <ui-topbar [heading]="id() ? 'Recurrente' : 'Nuevo recurrente'" back="/recurrentes"/><main class="page"><form class="panel" (submit)="$event.preventDefault(); save()">
       <div class="seg" role="radiogroup" aria-label="Tipo">@for (t of types; track t.id) { <button type="button" role="radio" [attr.aria-checked]="type() === t.id" (click)="setType(t.id)">{{ t.name }}</button> }</div>
       <label class="field"><span>Importe (€)</span><input class="big num" [value]="amount()" (input)="amount.set($any($event.target).value)" inputmode="decimal" placeholder="0,00" required autocomplete="off"></label>
-      @if (type() !== 'transfer') { <div class="field"><span>Tags</span><tag-picker [kind]="type()" [(picked)]="tags"/></div> }
+      @if (type() !== 'transfer') { <div class="field"><span>Tags</span><tag-picker [kind]="type()" [picked]="tags()" (tapped)="flip($event)"/></div> }
       <label class="field"><span>{{ type() === 'transfer' ? 'Desde la cuenta' : 'Cuenta' }}</span><select (change)="account.set($any($event.target).value)">@for (a of accounts(); track a.id) { <option [value]="a.id" [selected]="a.id === account()">{{ a.name }}</option> }</select></label>
       @if (type() === 'transfer') { <label class="field"><span>A la cuenta</span><select (change)="to.set($any($event.target).value)"><option value="" [selected]="!to()" disabled>Elige una</option>@for (a of accounts(); track a.id) { @if (a.id !== account()) { <option [value]="a.id" [selected]="a.id === to()">{{ a.name }}</option> } }</select></label> }
       <label class="field"><span>Nota</span><input [value]="note()" (input)="note.set($any($event.target).value)" maxlength="300" placeholder="Alquiler, gimnasio…" autocomplete="off"></label>
@@ -53,6 +53,7 @@ export class RulePage implements OnInit {
     this.ready.set(true);
   }
   setType(t: Rule['type']) { if (t !== this.type()) { this.type.set(t); this.tags.set([]); this.to.set(''); } }
+  flip(id: string) { this.tags.update((l) => flip(l, id)); }
   async save() {
     const text = this.amount().trim(), amount = text ? centsOf(text) : null, move = this.type() === 'transfer', bad = (s: string) => this.toast.show(s, true);
     if (!amount || amount < 0 || amount > MAX_AMOUNT) return bad('El importe no es válido');

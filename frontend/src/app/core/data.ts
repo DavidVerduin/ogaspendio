@@ -4,6 +4,7 @@ import { createScheduler } from '@shared/client/scheduler.js';
 import { createSync, SyncError } from '@shared/client/sync.js';
 import type { Op } from '@shared/src/ops.js';
 import { PREFS_ID } from '@shared/src/schema.js';
+import { tagsOf } from '@shared/src/stats.js';
 import { Look } from './look';
 import { Session } from './session';
 
@@ -41,6 +42,8 @@ export class Data {
   readonly movements = this.list<Movement>('movement'); readonly rules = this.list<Rule>('rule'); readonly budgets = this.list<Budget>('budget');
   private readonly labels = this.list<Tag>('tag'); private readonly accs = this.list<Account>('account');
   readonly tags = computed(() => byOrder(this.labels())); readonly accounts = computed(() => byOrder(this.accs()));
+  /** Gastos e ingresos sin ningún tag. */
+  readonly untagged = computed(() => { const known = new Set(this.labels().map((t) => t.id)); return this.movements().filter((m) => m.type !== 'transfer' && !tagsOf(m).some((t) => known.has(t))); });
   readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accounts().length > 0);

@@ -13,6 +13,7 @@ import { Usage } from '../core/usage';
 import { ColorIcon } from '../ui/color-icon';
 import { Icon } from '../ui/icon';
 import { Keypad } from '../ui/keypad';
+import { flip } from '../ui/tag-picker';
 
 const ACCOUNT = 'ogaspendio.cuenta';
 
@@ -69,7 +70,7 @@ export class EntryPage implements OnInit, OnDestroy {
   key(k: string) { this.usage.tap(/^[\d,]$/.test(k) ? 'cifra' : k === 'borrar' || k === 'vaciar' ? 'borrar' : 'calculo'); this.expr.update((e) => press(this.fresh && /^[\d,]$/.test(k) ? '' : e, k)); this.fresh = false; }
   pick(id: string) {
     this.noted();
-    if (this.many()) { const l = this.tags(); this.tags.set(l.includes(id) ? l.filter((x) => x !== id) : [...l, id]); if (l.length) this.usage.tap('categoria'); else this.usage.field('categoria'); return; }
+    if (this.many()) { const l = this.tags(); this.tags.set(flip(l, id)); if (l.length) this.usage.tap('categoria'); else this.usage.field('categoria'); return; }
     this.tags.set([id]); this.usage.field('categoria'); if (!this.id() && this.cents()) this.save(); else if (!this.cents()) this.shake();
   }
   /** Al dejar de elegir varios se queda el primero. */
