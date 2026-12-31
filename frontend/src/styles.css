@@ -7,6 +7,10 @@
   --top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
   --r:18px;--shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06);--body:'Figtree Variable',system-ui,sans-serif;--display:'Bricolage Grotesque Variable','Figtree Variable',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
+/* El fondo es el eco del rosco: tres bandas que salen de él y se apagan. Van de `--raised` a `--bg`, y todo lo que se lee sobre esos dos se lee también encima (`temas.spec.ts`). En el inicio nacen del rosco; en el resto, de la esquina. */
+:root{--e1:color-mix(in srgb,var(--raised) 90%,var(--bg));--e2:color-mix(in srgb,var(--raised) 58%,var(--bg));--e3:color-mix(in srgb,var(--raised) 28%,var(--bg))}
+body::before,.eco::before{content:'';position:absolute;z-index:-1;width:780px;aspect-ratio:1;pointer-events:none;background:radial-gradient(circle closest-side,var(--e1) 46%,var(--e2) 46.2% 72%,var(--e3) 72.2% 99.7%,transparent)}
+body::before{position:fixed;top:-400px;right:-400px} body:has(.eco)::before{display:none} .eco{position:relative} .eco::before{top:50%;left:50%;transform:translate(-50%,-50%)}
 html{background:var(--bg);color:var(--text);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
 body{min-height:100dvh;overscroll-behavior-y:contain}
 h1,h2,h3,.num{font-family:var(--display);line-height:1.15;font-weight:700;letter-spacing:-.01em} h1{font-size:1.7rem} h2{font-size:1.2rem} h3{font-size:1rem}
@@ -19,7 +23,7 @@ button,input,select,textarea{font:inherit;color:inherit} button{cursor:pointer;t
 .btn.icon{width:48px;padding:0;flex:none;color:var(--text)}
 .field{display:grid;gap:.35rem} .field>span{font-size:.9rem;color:var(--muted);font-weight:500}
 .field input,.field select,.field textarea,.input{width:100%;min-height:48px;padding:.6rem .8rem;border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--text)}
-.panel{background:var(--surface);border-radius:var(--r);padding:1.1rem;display:grid;gap:.9rem;box-shadow:var(--shadow)}
+.panel{background:var(--surface);border-radius:var(--r);padding:1.1rem;display:grid;gap:.9rem;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--line) 50%,transparent),var(--shadow)}
 .page{max-width:720px;margin:0 auto;padding:.5rem 1rem 6rem;display:grid;gap:1rem;align-content:start}
 .check{display:flex;gap:.7rem;align-items:center;min-height:44px} .check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
 .muted{color:var(--muted)} .small{font-size:.88rem} .error{color:var(--out);font-weight:600} .grow{flex:1;min-width:0} .ell{overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .row{display:flex;gap:.7rem;align-items:center}

@@ -41,6 +41,13 @@ Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles 
 ## Resumen
 Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. El centro del dónut enseña ingresos, gastos y lo que queda en el periodo; la letra se encoge para que quepan, y una prueba mide que ninguna esquina pise el dibujo. Tocar una porción enseña su tag, y tocarla otra vez o tocar fuera vuelve al general. Con ratón basta con señalar.
 
+### El fondo
+El fondo repite el dibujo del rosco: tres bandas concéntricas que salen de él y se apagan. En el inicio nacen del propio rosco y se mueven con él; al apuntar, del importe, teñidas de rojo o de verde según sea gasto o ingreso; en el resto de pantallas, de la esquina. Son degradados de CSS, sin imágenes.
+
+Las bandas mezclan dos colores que cada tema ya tenía (`--raised` y `--bg`), así que un tema nuevo no tiene que definir nada. Una prueba calcula el contraste AA sobre todos ellos y sobre los fondos teñidos, y otra comprueba que las bandas no ensanchan la página. El borde de las tarjetas se dibuja por dentro para no quitar sitio a lo que se toca.
+
+![Inicio y apuntar, de día y de noche](capturas/T30-retoque.png)
+
 ## Tags
 Cada movimiento lleva los tags que se quieran (`movement.tags`, en orden: el primero da el icono y el color). Un movimiento con varios cuenta entero en cada uno al filtrar, en los presupuestos y en las estadísticas; los totales se calculan de los movimientos, así que no lo cuentan dos veces.
 
