@@ -15,7 +15,7 @@ let failed = 0;
 export async function until(what, fn, ms = 20_000, every = 250) {
   let last;
   for (const end = Date.now() + ms; Date.now() < end; await sleep(every)) { try { const r = await fn(); if (r) return r; last = r; } catch (e) { last = e.message; } }
-  const name = `fallo-${++failed}`; try { photo(name); } catch { /* sin móvil no hay captura */ }
+  const name = `fallo-${++failed}`; try { photo(name); fs.writeFileSync(`${OUT}/${name}.txt`, run(['logcat', '-d', '-b', 'all', '-t', '6000'])); } catch { /* sin móvil no hay captura */ }
   throw new Error(`no se cumple: ${what}. Lo último: ${JSON.stringify(last)}. Captura: ${name}`);
 }
 

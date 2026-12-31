@@ -37,7 +37,7 @@ test('cola: llena descarta lo más antiguo, y lo ilegible no la atasca', async (
 });
 test('cola: lo que quedó a medias cuenta como abandonado, pero no lo que está en curso', async () => {
   const storage = new Store(), sent = []; let t = 0; const q = createUsageQueue({ storage, prefix: 'u', now: () => t, send: async (l) => { sent.push(...l); return true; } });
-  q.keep(at(1)); q.keep(at(2)); q.push(at(2)); storage.setItem('u.borrador.x', '{roto'); q.collect(); assert.equal(q.size, 1); t = 31 * 60_000; q.keep(at(3)); q.collect(); await q.flush(); assert.deepEqual(sent.map((x) => [x.id, x.result]), [[at(2).id, 'saved'], [at(1).id, 'abandoned']]); q.push(at(4)); q.clear(); assert.equal(storage.length, 0);
+  q.keep(at(1)); q.keep(at(2)); q.push(at(2)); storage.setItem('u.borrador.x', '{roto'); q.collect(); assert.equal(q.size, 1); t = 31 * 60_000; q.keep(at(3)); q.collect(); await q.flush(); assert.deepEqual(sent.map((x) => [x.id, x.result]), [[at(2).id, 'saved'], [at(1).id, 'abandoned']]); const left = storage.length; q.keep(at(5)); assert.equal(storage.length, left + 1); q.forget(at(5).id); assert.equal(storage.length, left); q.push(at(4)); q.clear(); assert.equal(storage.length, 0);
 });
 test('cola: ningún fallo del almacenamiento ni de la red llega a quien apunta', async () => {
   const boom = () => { throw new Error('lleno'); }; const q = createUsageQueue({ storage: { get length() { return boom(); }, key: boom, getItem: boom, setItem: boom, removeItem: boom }, prefix: 'u', send: boom }); q.keep(at(1)); q.push(at(1)); q.collect(); await q.flush(); q.clear(); assert.equal(q.size, 0);

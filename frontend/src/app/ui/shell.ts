@@ -3,6 +3,7 @@ import { RouterLink, Router, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { APK } from '../core/native';
 import { Pwa } from '../core/pwa';
 import { Undo } from '../core/undo';
+import { Tour } from '../tour/tour';
 import { Icon } from './icon';
 import { SyncBadge } from './sync-badge';
 
@@ -25,11 +26,11 @@ import { SyncBadge } from './sync-badge';
       .tab{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:.8rem;min-height:48px;padding:0 .9rem;font-size:1rem}}`,
 })
 export class Shell {
-  readonly pwa = inject(Pwa); readonly APK = APK; private readonly undo = inject(Undo); private readonly router = inject(Router);
+  readonly pwa = inject(Pwa); readonly APK = APK; private readonly undo = inject(Undo); private readonly tour = inject(Tour); private readonly router = inject(Router);
   readonly links = [{ url: '/', name: 'Inicio', icon: 'home' }, { url: '/movimientos', name: 'Movimientos', icon: 'list' }, { url: '/estadisticas', name: 'Estadísticas', icon: 'chart' }, { url: '/ajustes', name: 'Ajustes', icon: 'settings' }];
   /** Atajos: Ctrl+Z y Ctrl+Mayús+Z para deshacer y rehacer; «g» e «i» para apuntar gasto e ingreso. */
   key(e: KeyboardEvent): void {
-    if ((e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
+    if (this.tour.id() || (e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
     const k = e.key.toLowerCase();
     if ((e.ctrlKey || e.metaKey) && (k === 'z' || k === 'y')) { e.preventDefault(); if (k === 'y' || e.shiftKey) this.undo.redo(); else this.undo.undo(); }
     else if (!e.ctrlKey && !e.metaKey && !e.altKey && (k === 'g' || k === 'i')) { e.preventDefault(); this.router.navigate(['/nuevo', k === 'g' ? 'gasto' : 'ingreso'], { state: { atajo: true } }); }

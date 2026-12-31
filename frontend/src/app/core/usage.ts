@@ -41,6 +41,8 @@ export class Usage {
     this.current = createAttempt({ id: this.currentId, day: today(), mode, type, origin, device, online: navigator.onLine, version: VERSION }, () => performance.now());
     this.queue.keep(this.current.end('abandoned'));
   }
+  /** Lo que se haga desde ahora no es apuntar de verdad: es el tutorial. */
+  drop() { if (this.current) this.queue.forget(this.currentId); this.current = null; }
   tap(control: string) { this.current?.tap(control); }
   field(control: string, empty = false) { this.current?.field(control, empty); }
   type(t: string) { this.current?.tap('tipo'); this.current?.setType(t); }
