@@ -235,7 +235,7 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | T27 | Teclado de importes sin operaciones | Tres columnas: cifras, coma y borrar |
 | T28 | Todas las cuentas son una: sin tipo de pago ni traspasos | Ninguna pantalla pregunta por la cuenta y el saldo no cambia |
 | T29 | Calendario propio | Se cambia de mes desplazando y no queda ninguno del navegador |
-| T30 | Rediseño visual | El propietario elige entre varias propuestas y la elegida está en todas las pantallas |
+| T30 | Retoque visual | El rosco sigue siendo el centro; cambian el fondo y detalles en todas las pantallas |
 | T31 | Tutorial sobre la propia aplicación | Cada pantalla ofrece el suyo una vez, sobre los controles de verdad |
 | T32 | Aplicación para Android | Se instala, funciona sin conexión y se actualiza encima |
 | T33 | Abrir con Ogaspendio el fichero del banco | Se revisa, se edita y se importa desde el propio fichero |
