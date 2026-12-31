@@ -27,7 +27,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T22 | Selección múltiple y etiquetado rápido (#42) | Fusionada |
 | T23 | Repartir gastos en Ogacount (#43) | Fusionada |
 | T24 | Sincronizar con Ogacount (#44) | Fusionada |
-| T25 | Importar de Revolut y de ING (#45) | Pendiente |
+| T25 | Importar de Revolut y de ING (#45) | Fusionada |
 
 ## Qué falta
 **T18 necesita al menos dos semanas de uso real**, y se empieza a medir cuando T16 llega al servidor. Al retomarla:
@@ -38,4 +38,6 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 ## Pendiente del propietario
 - Activar *HTTPS Certificates* en Tailscale. Después, en el servidor: `tailscale serve --bg 4400`, y en `.env` `OGA_TRUST_PROXY` con la dirección de la puerta de enlace de la red de Docker de Ogaspendio (`docker network inspect ogaspendio_default`): sin ella no se cree a ningún proxy y la cookie no se marca como segura. Sin esto la aplicación funciona en la red local, pero no se instala ni se abre sin conexión.
 - Con HTTPS activo, instalarla en el móvil y en el ordenador y abrirla en modo avión: es lo único de T01 y T09 que los tests no pueden comprobar.
+- Importar un fichero real de Revolut y otro de ING en *Movimientos → Banco*: los formatos salen de la documentación pública y solo se han probado con ficheros inventados. Si alguno no se reconoce, basta con ver su fila de cabecera.
+- Entrar en Ogacount desde *Ajustes → Ogacount*, y probar a repartir y a sincronizar con un grupo real.
 - Exportar un CSV de Monefy e importarlo en *Ajustes → Importar y exportar*: solo se ha probado con ficheros de ejemplo.

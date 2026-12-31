@@ -81,6 +81,16 @@ Se lee y se deshace por grupos: una importación de mil movimientos es una sola 
 ## Importar y exportar
 Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Un separador seguido de tres cifras es de millares: Monefy usa el mismo signo para las dos cosas. Antes de aplicar nada enseña cuántos movimientos, tags y cuentas creará. En el CSV propio, varios tags van separados por una barra vertical. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
 
+### Del banco
+«Importar del banco» (`/banco`) lee los ficheros de Revolut y de ING, y cualquiera con columnas de fecha, descripción e importe. Todo ocurre en el dispositivo: al servidor solo llega lo que se elige.
+- **Lectura** (`shared/src/sheet.js`). Reconoce el formato por el contenido: `.xlsx`, `.xls` antiguo, tabla HTML con nombre de Excel o CSV. Sin dependencias: abre el ZIP con `DecompressionStream` y el `.xls` siguiendo su formato binario. Los ficheros de prueba los han escrito otras bibliotecas, con datos inventados.
+- **Reconocimiento** (`shared/src/bank.js`). Busca la fila de cabecera, en español o en inglés. No entra lo pendiente, lo anulado ni lo que está en otra moneda, y se dice cuántos son. La comisión se suma al gasto.
+- **Sin duplicar.** El identificador sale de fecha, hora (o saldo, si no hay hora), importe y texto, así que es el mismo venga de Excel o de CSV. Dos pagos idénticos se numeran.
+- **Sin marcar.** Lo que parece ya apuntado (mismo importe, hasta tres días de diferencia; cada movimiento tapa una sola fila), los traspasos entre cuentas propias y lo que se importó y se borró.
+- **Deshacer.** Si de un fichero no queda nada, se entiende que se deshizo la importación y se propone como la primera vez. Lo recuperado vuelve como estaba, en la cuenta elegida.
+
+![Lista antes de importar](capturas/T25-banco.png)
+
 ## Cuentas y transferencias
 Una transferencia es un solo movimiento con origen y destino: no cuenta como gasto ni como ingreso y el saldo total no cambia. El saldo de cada cuenta se calcula a partir de su saldo inicial y sus movimientos.
 
