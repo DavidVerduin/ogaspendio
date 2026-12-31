@@ -49,6 +49,11 @@ Hasta la versión 2 del formato había una sola categoría. El paso está en `sh
 ## Lista y tags
 La búsqueda mira nota, tags, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Un tag con movimientos se archiva: deja de salir al apuntar y sus movimientos lo conservan.
 
+## Etiquetar varios a la vez
+En Movimientos, «Seleccionar» convierte las líneas en casillas. Las acciones solo tocan lo elegido que está a la vista: al buscar o cambiar de mes, lo que deja de verse deja de contar. En la ventana de tags solo cambia lo que se toca; el resto de los tags de cada movimiento se conserva.
+
+«Etiquetar» (`/etiquetar`) recorre lo que no tiene tags, y con `?tag=` lo que ya lleva uno, para cambiarlo. Junta los que tienen la misma nota sin contar números ni signos, porque los bancos añaden códigos distintos al mismo comercio. Un toque etiqueta el grupo y pasa al siguiente. Las sugerencias salen de lo ya etiquetado (`shared/src/suggest.js`), en el propio dispositivo: primero la misma nota, luego palabras en común y después lo más usado. Cada paso es un solo cambio y se deshace de una vez.
+
 ## Instalación y uso sin red
 Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte: si hay varias pestañas, las que tengan algo a medias esperan a terminarlo.
 
