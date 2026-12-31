@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { format, today } from '@shared/src/dates.js';
 import { exportCsv, planImport } from '@shared/src/exchange.js';
 import { euros } from '@shared/src/format.js';
@@ -12,12 +12,12 @@ import { Topbar } from '../ui/topbar';
 
 /** Importar de Monefy (o de una copia propia) y exportar. Antes de importar se enseña qué va a pasar; después se deshace de una vez. */
 @Component({
-  selector: 'page-exchange', imports: [Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-exchange', imports: [Topbar, Icon, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar heading="Importar y exportar" back="/ajustes"/><main class="page">
-    <section class="panel"><h2>Importar</h2><p class="muted">En Monefy: menú, «Exportar a archivo». Elige aquí el fichero CSV. También vale uno exportado desde esta aplicación.</p>
+    <section class="panel"><h2>Importar</h2><p class="muted">En Monefy: menú, «Exportar a archivo». Elige aquí el fichero CSV. También vale uno exportado desde esta aplicación. Los de Revolut e ING van en <a routerLink="/banco">Importar del banco</a>.</p>
       <label class="btn file" [class.primary]="!text()"><ui-icon name="exchange"/>{{ text() ? 'Elegir otro fichero' : 'Elegir fichero CSV' }}<input class="sr" type="file" accept=".csv,text/csv,text/plain" (change)="read($any($event.target))"></label>
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
-      @if (plan(); as p) { <div class="plan" role="status"><p><b>{{ p.count }} {{ p.count === 1 ? 'movimiento nuevo' : 'movimientos nuevos' }}</b>@if (p.from) { , del {{ day(p.from) }} al {{ day(p.to) }} }</p>
+      @if (plan(); as p) { <div class="plan" role="status"><p><b>{{ p.count }} {{ p.count === 1 ? 'movimiento nuevo' : 'movimientos nuevos' }}</b>@if (p.from) {, del {{ day(p.from) }} al {{ day(p.to) }} }</p>
           <dl><div><dt>Gastos</dt><dd>{{ euros(p.expense) }}</dd></div><div><dt>Ingresos</dt><dd>{{ euros(p.income) }}</dd></div></dl>
           @if (p.newTags || p.newAccounts) { <p class="small">Se crearán {{ p.newTags }} {{ p.newTags === 1 ? 'tag' : 'tags' }} y {{ p.newAccounts }} {{ p.newAccounts === 1 ? 'cuenta' : 'cuentas' }}.</p> } @if (p.already) { <p class="small">{{ p.already }} ya {{ p.already === 1 ? 'estaba importado' : 'estaban importados' }}: no se {{ p.already === 1 ? 'repite' : 'repiten' }}.</p> }
           @if (p.currencies.length > 1) { <p class="small warn">Hay varias monedas ({{ p.currencies.join(', ') }}). Los importes se guardarán sin convertir.</p> }
