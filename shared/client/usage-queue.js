@@ -31,6 +31,8 @@ export function createUsageQueue({ storage, prefix, send, now = Date.now, max = 
   return {
     /** Guarda el intento en curso por si la aplicación se cierra. @param {Attempt} x */
     keep: (x) => safe(() => storage.setItem(draft + x.id, JSON.stringify({ at: now(), x })), undefined),
+    /** Un intento que no cuenta. @param {string} id */
+    forget: (id) => drop(draft + id),
     /** @param {Attempt | import('../src/usage.js').After} item */
     push(item) { if ('steps' in item) drop(draft + item.id); add(item); },
     /** Los intentos que quedaron a medias hace rato cuentan como abandonados. */

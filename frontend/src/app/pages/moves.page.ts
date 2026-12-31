@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { signed } from '@shared/src/format.js';
 import { matcher } from '@shared/src/search.js';
@@ -9,6 +9,7 @@ import { Period } from '../core/period';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Actions } from '../ui/actions';
+import { Tour } from '../tour/tour';
 import { Icon } from '../ui/icon';
 import { MoveList } from '../ui/move-list';
 import { PeriodBar } from '../ui/period-bar';
@@ -39,6 +40,7 @@ import { Topbar } from '../ui/topbar';
 export class MovesPage {
   private readonly data = inject(Data); private readonly period = inject(Period); private readonly router = inject(Router); private readonly toast = inject(Toast); private readonly undo = inject(Undo); readonly oga = inject(Ogacount);
   readonly picking = signal(false); readonly picked = signal<ReadonlySet<string>>(new Set()); readonly tagging = signal(false); readonly sharing = signal(false);
+  constructor() { inject(Tour).at('movimientos', inject(DestroyRef)); }
   /** Identificador de tag, en la dirección: así «atrás» quita el filtro. */
   readonly tag = input<string>(); readonly q = signal(''); readonly signed = signed; readonly match = computed(() => matcher(this.q()));
   readonly label = computed(() => { const id = this.tag(); return id ? (this.data.tags().find((c) => c.id === id) ?? { name: 'Sin tags' }) : null; });

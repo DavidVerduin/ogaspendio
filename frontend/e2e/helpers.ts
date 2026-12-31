@@ -4,6 +4,7 @@ import { format } from '../../shared/src/dates.js';
 import { stampOf } from '../../shared/src/hlc.js';
 import { createOp, editOp, OP_VERSION } from '../../shared/src/ops.js';
 import { PREFS_ID } from '../../shared/src/schema.js';
+import { IDS } from '../src/app/tour/steps';
 
 const opened: BrowserContext[] = [];
 /** Cierra al terminar los navegadores que abre cada prueba. Si no, se acumulan sincronizando y cada prueba va más lenta que la anterior. */
@@ -21,13 +22,13 @@ export async function a11y(page: Page, name = '') {
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
   expect(r.violations.map((v) => `${v.id}: ${v.nodes.map((x) => `${x.target} ${x.any[0]?.message ?? ''}`).join(' | ')}`), `accesibilidad en ${name}`).toEqual([]);
 }
-/** Usuario nuevo con su propio navegador. `errors` recoge los fallos de consola. Con el tutorial ya visto, salvo que se pida. */
+/** Usuario nuevo con su propio navegador. `errors` recoge los fallos de consola. Con los tutoriales ya vistos, salvo que se pida. */
 export async function newUser(browser: Browser, info: TestInfo, name = 'Oga', tutorial = false) {
   const username = uniq(name.toLowerCase()), d = await device(browser, info);
   const r = await d.ctx.request.post('/api/auth/register', { data: { username, displayName: name, password: 'password-1' } });
   expect(r.status()).toBe(201);
   if (!tutorial) {
-    const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), op = editOp({ id: PREFS_ID, entity: 'prefs', created: true, fields: {}, stamps: {}, edits: {}, del: null }, { tutorial: true }, { id: uniq('op-'), group, stamp: stampOf(Date.now(), 0, device) });
+    const device = `prueba${n++}${Date.now().toString(36)}`, group = uniq('grupo-'), op = editOp({ id: PREFS_ID, entity: 'prefs', created: true, fields: {}, stamps: {}, edits: {}, del: null }, { tours: IDS }, { id: uniq('op-'), group, stamp: stampOf(Date.now(), 0, device) });
     const s = await d.ctx.request.post('/api/sync', { data: { v: OP_VERSION, device, cursor: 0, groups: [{ group, ops: [op] }] } }); expect(s.ok()).toBe(true); expect((await s.json()).acks[0].error).toBeUndefined();
   }
   return { ...d, username };

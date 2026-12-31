@@ -42,7 +42,7 @@ export class Data {
   balance(until: string) { return balance(this.movements(), until, this.initial()); }
   /** Gastos e ingresos sin ningún tag. */
   readonly untagged = computed(() => { const known = new Set(this.labels().map((t) => t.id)); return this.movements().filter((m) => !tagsOf(m).some((t) => known.has(t))); });
-  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean; ogaSince?: string; ogaOff?: string[] }; });
+  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tours?: string[]; ogaSince?: string; ogaOff?: string[] }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accs().length > 0);
   /** Cambios que se están escribiendo en el dispositivo: hasta que terminan, cerrar la aplicación los perdería. */
@@ -92,7 +92,7 @@ export class Data {
   setTheme(theme: string) { this.look.set(theme); return this.setPrefs({ theme }); }
   setPrefs(fields: { theme?: string; usage?: boolean; ogaSince?: string; ogaOff?: string[] }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
   /** No lo cambia la persona a propósito: «Deshacer» no debe traerlo de vuelta. */
-  tutorialSeen() { return this.write(() => this.engine!.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { tutorial: true } }], { track: false })); }
+  toursSeen(tours: string[]) { return this.write(() => this.engine!.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { tours } }], { track: false })); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */
   async wipe() { this.scheduler?.stop(); await this.engine?.destroy(); localStorage.removeItem('ogaspendio.tema'); }
 }

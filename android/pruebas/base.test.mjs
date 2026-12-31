@@ -5,8 +5,8 @@ import { createServer, spend } from './servidor.mjs';
 
 const server = createServer(4730);
 before(async () => { helper(); await server.start(); }); after(() => server.end()); afterEach(() => airplane(false));
-/** El tutorial sale solo la primera vez que se entra con la cuenta. */
-const skip = async (app) => { for (let i = 0; i < 12; i++, await sleep(250)) if ((await app.text()).includes('Saltar')) return app.tap('Saltar'); };
+/** Los tutoriales se ofrecen solos con una cuenta nueva. */
+const skip = async (app) => { for (let i = 0; i < 12; i++, await sleep(250)) if ((await app.text()).includes('No ofrecer más tutoriales')) return app.tap('No ofrecer más tutoriales'); };
 
 test('T32 · se instala y se abre sin conexión', async () => {
   reset(1); airplane(true); const app = await open(); await app.see('Dirección de tu servidor');

@@ -1,5 +1,5 @@
 import { Location } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, effect, inject, input, OnDestroy, OnInit, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { progress } from '@shared/src/budget.js';
 import { evaluate, press, toExpr } from '@shared/src/calc.js';
@@ -11,6 +11,7 @@ import { Ogacount } from '../core/ogacount';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Usage } from '../core/usage';
+import { Tour } from '../tour/tour';
 import { ColorIcon } from '../ui/color-icon';
 import { DateField } from '../ui/date-field';
 import { Icon } from '../ui/icon';
@@ -21,7 +22,7 @@ import { flip } from '../ui/tag-picker';
 /** Apuntar o modificar. Al crear, tocar un tag guarda: importe y tag, nada más es obligatorio. Con «Varios» se eligen los que hagan falta y se guarda con el botón. */
 @Component({
   selector: 'page-entry', imports: [DateField, Keypad, Icon, ColorIcon, ShareDialog], changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'escape()' },
+  host: { '(document:keydown.escape)': 'escape($event)' },
   template: `@if (ready()) { <main [class]="type()"><header><button class="btn ghost icon" type="button" (click)="close()" aria-label="Cerrar"><ui-icon name="close"/></button>
       <h1 class="sr">{{ id() ? 'Modificar' : 'Apuntar' }} {{ names[type()] }}</h1>
       <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'expense'" (click)="setType('expense')">Gasto</button><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'income'" (click)="setType('income')">Ingreso</button></div>
@@ -56,7 +57,12 @@ export class EntryPage implements OnInit, OnDestroy {
   readonly ready = signal(false);
   private busy = false; private fresh = false; private lastNote = '';
 
-  ngOnInit() { this.fill(); this.ready.set(true); }
+  private readonly tour = inject(Tour); private readonly ref = inject(DestroyRef); private before: string | null = null;
+  constructor() {
+    // Lo que se teclea para practicar se borra al terminar y no cuenta en la medición de uso.
+    effect(() => { const on = this.tour.id() === 'apuntar'; untracked(() => { if (on) { this.before = this.expr(); this.usage.drop(); } else if (this.before !== null) { this.expr.set(this.before); this.before = null; this.usage.start('create', this.type()); } }); });
+  }
+  ngOnInit() { if (!this.id()) this.tour.at('apuntar', this.ref); this.fill(); this.ready.set(true); }
   private fill() {
     const m = this.id() ? this.data.get<Movement>(this.id()!) : null;
     if (this.id() && !m) { this.toast.show('Ese movimiento ya no existe', true); this.leave(); return; }
@@ -111,6 +117,6 @@ export class EntryPage implements OnInit, OnDestroy {
   async remove() { const there = this.mine(); if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: this.id()! }]); return true; })) { this.usage.end('deleted', this.id()); this.undo.done(there ? 'Borrado aquí. En Ogacount sigue estando' : 'Borrado'); this.leave(); } }
   close() { this.leave(); }
   /** Con una ventana abierta, Escape la cierra a ella. */
-  escape() { if (!document.querySelector('dialog[open]')) this.close(); }
+  escape(e: Event) { if (!e.defaultPrevented && !document.querySelector('dialog[open]')) this.close(); }
   private leave() { if (history.state?.navigationId > 1) this.location.back(); else this.router.navigateByUrl('/', { replaceUrl: true }); }
 }

@@ -33,7 +33,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T28 | Todas las cuentas son una (#56) | Fusionada |
 | T29 | Calendario propio (#57) | Fusionada |
 | T30 | Retoque visual: fondo que sale del rosco (#58) | Fusionada |
-| T31 | Tutorial sobre la propia aplicación (#59) | Pendiente, después de T30 |
+| T31 | Tutorial sobre la propia aplicación (#59) | Fusionada |
 | T32 | Aplicación para Android (#60) | Fusionada |
 | T33 | Abrir con Ogaspendio el fichero del banco (#61) | Fusionada |
 

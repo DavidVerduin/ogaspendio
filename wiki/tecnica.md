@@ -28,7 +28,15 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la nota es opcional. El teclado solo tiene cifras, coma y borrar, y también escucha el del ordenador. Un test cuenta los toques para que sigan siendo tres.
 
 ## Tutorial
-Tres pasos en una ventana sobre el inicio (`ui/tutorial.ts`), solo si la cuenta no tiene movimientos. Que ya se ha visto se guarda como preferencia de la cuenta y se sincroniza, así que no se repite en otro dispositivo. Es una operación como las demás, pero «Deshacer» no la tiene en cuenta.
+Cada pantalla principal tiene el suyo: inicio, apuntar, movimientos, estadísticas y ajustes. Oscurece todo menos el control del que habla, que es el de verdad, y en los pasos de práctica se puede tocar. Se ofrece una sola vez y se puede rechazar ese o todos; desde Ajustes se repite cualquiera.
+
+- **Los pasos son datos** (`frontend/src/app/tour/steps.ts`): título, texto, a qué señalan y, si se practica, qué valor cambia al conseguirlo. Señalan por selector: si se cambia el nombre de un control, hay que revisarlos. Una prueba recorre todos los pasos de todas las pantallas y falla si alguno no se encuentra, si la tarjeta lo tapa o si se sale de la pantalla.
+- **Cuándo se ofrece** (`tour.ts`): con los datos al día, porque antes no se sabe si ya se vio en otro dispositivo, y solo si no se ha empezado a hacer nada. No interrumpe a quien ya está apuntando.
+- **Dónde se guarda**: en las preferencias de la cuenta (`tours`), que se sincronizan. «Deshacer» no lo tiene en cuenta.
+- **Practicar no deja rastro**: lo que se teclea al apuntar se borra al terminar, no se guarda ningún movimiento y no cuenta en la medición de uso.
+- **Teclado y lector de pantalla** (`tour-view.ts`): lo de detrás queda inerte salvo para practicar, el foco va a la tarjeta y vuelve a su sitio al cerrar. Escape y el botón «atrás» de Android lo cierran.
+
+![Invitación y pasos de práctica](capturas/T31-tutorial.png)
 
 ## Medición de uso
 Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles se tocan, en qué orden, cuánto se tarda y cómo acaba. También si justo después se deshace o se corrige.

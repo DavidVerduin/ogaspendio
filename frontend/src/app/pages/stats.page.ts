@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { euros, signed } from '@shared/src/format.js';
 import { periodName, periodOf, tagsOf, within } from '@shared/src/stats.js';
 import { average, byMonth, change, compare, pair } from '@shared/src/trends.js';
 import { Data } from '../core/data';
 import { Period } from '../core/period';
+import { Tour } from '../tour/tour';
 import { ColorIcon } from '../ui/color-icon';
 import { MonthBars } from '../ui/month-bars';
 import { SyncBadge } from '../ui/sync-badge';
@@ -41,6 +42,7 @@ export class StatsPage {
   readonly diffs = computed(() => compare(this.moves(), this.type(), this.p().cur, this.p().prev).map((r) => { const c = this.data.tags().find((k) => k.id === r.tag); return { ...r, pct: change(r.now, r.before), name: c?.name ?? 'Sin tags', icon: c?.icon ?? 'circle-help', color: c?.color ?? '#6f7c86' }; }));
   /** De los movimientos, no de las líneas de abajo: lo que tiene varios tags sale en varias. */
   readonly sum = computed(() => { const of = (p: { from: string; to: string }) => within(this.moves(), p).reduce((a, m) => a + m.amount, 0), now = of(this.p().cur), before = of(this.p().prev); return { now, before, diff: now - before }; });
+  constructor() { inject(Tour).at('estadisticas', inject(DestroyRef)); }
   name(d: string) { return periodName('mes', d, this.period.now()); }
   delta(n: number) { return n ? signed(n) : euros(0); }
   word(s: { diff: number }) { return s.diff > 0 ? 'más' : s.diff < 0 ? 'menos' : 'lo mismo'; }
