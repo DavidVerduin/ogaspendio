@@ -75,6 +75,16 @@ Las pruebas usan un Ogacount simulado (`backend/test/ogacount-falso.js`). Con `O
 ## Instalación y uso sin red
 Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte: si hay varias pestañas, las que tengan algo a medias esperan a terminarlo.
 
+## Aplicación de Android
+Es la misma interfaz dentro de una APK, con [Capacitor](https://capacitorjs.com) y un poco de Kotlin (`android/`). Resuelve lo que la web no puede sin https: instalarse y abrirse sin red. Cómo se instala: [Instalar y actualizar](instalar.md).
+
+- **Acceso.** Pregunta la dirección del servidor. No usa cookie: recibe una llave propia que va en cada petición, y en *Mi cuenta* se ve cada dispositivo y se puede retirar. Sin cifrar solo se admite dentro de casa o en Tailscale.
+- **Peticiones.** Las hace Android, no la interfaz (`core/api.ts`): así el servidor no tiene que admitir páginas de otro origen. El resto de la sincronización es la de siempre.
+- **Barras y «atrás».** La interfaz ocupa toda la pantalla y Android le dice qué tapan sus barras (`ScreenPlugin.kt`). El botón «atrás» se lo pregunta a ella (`ogaBack`, en `app.ts`): cierra lo abierto, vuelve de pantalla o deja la aplicación en segundo plano.
+- **Versiones.** Cada cambio fusionado publica una APK firmada con un número mayor que la anterior; si la firma o el número no cuadran, no se publica. El servidor dice cuál es la última y la aplicación avisa.
+- **Pruebas.** Lo que depende de la interfaz se prueba en el navegador con un Android simulado (`androidApp`, en `e2e/helpers.ts`). Lo que depende de Android, en un móvil emulado en cada PR (`android/pruebas`): instalar encima, modo avión, barras, «atrás» y guardar ficheros.
+- **Desarrollo.** No hace falta instalar nada: `scripts/android.sh scripts/apk.sh debug 1` compila, `scripts/android.sh movil` arranca el móvil emulado y `scripts/android.sh android/pruebas/correr.sh` lo prueba.
+
 ## Histórico
 Se lee y se deshace por grupos: una importación de mil movimientos es una sola línea. Junta lo del servidor con lo del dispositivo y dice desde dónde se hizo cada cambio. Si se deshace algo que otro cambió después, se enseñan los dos valores y se pregunta.
 

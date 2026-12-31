@@ -1,0 +1,8 @@
+{
+  "appId": "io.github.davidverduin.ogaspendio",
+  "appName": "Ogaspendio",
+  "webDir": "dist/frontend/browser",
+  "android": { "path": "../android" },
+  "server": { "androidScheme": "https" },
+  "plugins": { "SystemBars": { "insetsHandling": "disable" } }
+}

@@ -6,7 +6,9 @@ import type { Op } from '@shared/src/ops.js';
 import { PREFS_ID } from '@shared/src/schema.js';
 import { DEFAULT_ACCOUNT } from '@shared/src/seed.js';
 import { balance, tagsOf } from '@shared/src/stats.js';
+import { request } from './api';
 import { Look } from './look';
+import { deviceName } from './native';
 import { Session } from './session';
 
 export interface Movement { id: string; type: 'expense' | 'income'; amount: number; date: string; at?: number; tags?: string[] | null; account: string; note?: string | null; rule?: string | null; /** Repartido con Ogacount: el gasto de allí y su total. */ shared?: string | null; whole?: number | null; }
@@ -17,19 +19,7 @@ export interface Account { id: string; name: string; icon: string; color: string
 export type SyncState = 'ok' | 'busy' | 'offline' | 'login' | 'old' | 'error';
 
 const byOrder = <T extends { order?: number; name: string }>(l: T[]) => [...l].sort((a, b) => (a.order ?? 1e6) - (b.order ?? 1e6) || a.name.localeCompare(b.name, 'es'));
-/** Nombre legible del dispositivo, para el histórico. */
-const label = () => {
-  const u = navigator.userAgent;
-  const os = /iPhone/.test(u) ? 'iPhone' : /iPad/.test(u) ? 'iPad' : /Android/.test(u) ? 'Android' : /Windows/.test(u) ? 'Windows' : /Mac/.test(u) ? 'Mac' : /Linux/.test(u) ? 'Linux' : 'Dispositivo';
-  const web = /Edg\//.test(u) ? 'Edge' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : '';
-  return web ? `${os} · ${web}` : os;
-};
-const send = async (body: unknown) => {
-  let r: Response;
-  try { r = await fetch('/api/sync', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }); }
-  catch { throw new SyncError(0, 'Sin conexión'); }
-  return { status: r.status, body: await r.json().catch(() => null) };
-};
+const send = (body: unknown) => request('POST', '/sync', body).catch(() => { throw new SyncError(0, 'Sin conexión'); });
 
 /** Puerta de la interfaz a los datos: señales para leer y `run` para cambiar. */
 @Injectable({ providedIn: 'root' })
@@ -69,7 +59,7 @@ export class Data {
     return (this.opening ??= (async () => {
       const name = `ogaspendio-${this.session.user()!.id}`, channel = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
       const engine = (this.engine = await openEngine({ name, channel }));
-      const sync = createSync({ engine, label: label(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
+      const sync = createSync({ engine, label: deviceName(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
       this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => { this.net.set(s); if (!s.busy) this.repeat(); } });
       engine.subscribe(() => { this.tick.update((n) => n + 1); this.paint(); });
       this.tick.update((n) => n + 1); this.paint();

@@ -23,6 +23,9 @@ COPY shared/package.json /app/shared/
 COPY shared/src /app/shared/src
 COPY --from=web /repo/frontend/dist/frontend/browser /app/web
 RUN mkdir -p /data && chown node:node /data
+# Número de la última APK publicada, para avisar en el móvil de que hay una nueva
+ARG APK_CODE=0
+ENV APK_CODE=$APK_CODE
 USER node
 VOLUME ["/data"]
 EXPOSE 4400

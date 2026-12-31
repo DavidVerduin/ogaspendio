@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pantalla de arranque. El dibujo es el de `frontend/public/favicon.svg`. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="288dp" android:height="288dp" android:viewportWidth="288" android:viewportHeight="288">
+    <group android:scaleX="2.889" android:scaleY="2.889" android:translateX="51.56" android:translateY="51.56">
+        <path android:strokeColor="#ffc857" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M32,14a18,18 0 0 1 17.5,13.9" />
+        <path android:strokeColor="#f4f7f5" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M50,33.5A18,18 0 0 1 25,48.6" />
+        <path android:strokeColor="#ff8a5c" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M17.6,43A18,18 0 0 1 24,15.8" />
+    </group>
+</vector>

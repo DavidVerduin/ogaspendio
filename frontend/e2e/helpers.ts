@@ -70,3 +70,30 @@ export async function seed(api: APIRequestContext, list: { amount: number; date:
   const r = await api.post('/api/sync', { data: { v: OP_VERSION, device, cursor: 0, groups: [{ group, ops }] } }); expect(r.ok()).toBe(true); expect((await r.json()).acks[0].error).toBeUndefined();
   return ops.map((o) => o.entityId);
 }
+/** La aplicación de Android sin Android: contesta a la interfaz lo que contestaría la parte nativa. `calls` guarda lo que se le pide y `fire` lanza un aviso suyo. */
+export async function androidApp(browser: Browser, info: TestInfo, code = 3) {
+  const d = await device(browser, info);
+  await d.page.addInitScript((version) => {
+    const w = window as any, listeners: Record<string, (x: unknown) => void> = {}, waiting: Record<string, unknown[]> = {}; w.calls = [];
+    const methods: Record<string, Record<string, (o: any) => unknown>> = {
+      CapacitorHttp: { request: async ({ url, method, headers, data }) => { const r = await fetch(url, { method, headers, body: data === undefined ? undefined : JSON.stringify(data), credentials: 'omit', redirect: 'manual' }), t = await r.text(); let body: unknown = t; try { body = JSON.parse(t); } catch { /* no es JSON */ } return { status: r.status, data: body, headers: {}, url }; } },
+      Version: { get: () => ({ code: version }) }, Screen: { bars: () => undefined }, Files: { save: () => ({ saved: true }) },
+    };
+    w.fire = (name: string, x: unknown) => { if (listeners[name]) listeners[name](x); else (waiting[name] ??= []).push(x); };
+    w.CapacitorCustomPlatform = { name: 'android' };
+    w.Capacitor = {
+      PluginHeaders: Object.entries(methods).map(([name, m]) => ({ name, methods: [...Object.keys(m).map((x) => ({ name: x, rtype: 'promise' })), { name: 'addListener' }, { name: 'removeListener' }] })),
+      nativePromise: async (p: string, m: string, o: unknown) => { if (p !== 'CapacitorHttp') w.calls.push([`${p}.${m}`, o]); return methods[p][m](o); },
+      nativeCallback: async (_p: string, m: string, o: { eventName: string }, cb: (x: unknown) => void) => { if (m === 'addListener') { listeners[o.eventName] = cb; for (const x of waiting[o.eventName]?.splice(0) ?? []) cb(x); } return '1'; },
+    };
+  }, code);
+  /** Lo último que la interfaz pidió a esa función nativa. */
+  const last = (name: string) => d.page.evaluate((n) => (window as any).calls.filter((c: unknown[]) => c[0] === n).at(-1)?.[1], name);
+  /** Pulsa «atrás» como lo hace Android. */
+  const back = async () => { const r = await d.page.evaluate(() => (window as any).ogaBack()); if (r === 'atras') await d.page.goBack(); return r as string; };
+  const enter = async (username: string) => {
+    await d.page.goto('/'); await d.page.getByLabel('Dirección de tu servidor').fill(new URL(info.project.use.baseURL!).host); await d.page.getByLabel('Usuario').fill(username); await d.page.getByLabel('Contraseña').fill('password-1'); await d.page.getByRole('button', { name: 'Entrar', exact: true }).click();
+    await expect(synced(d.page)).toBeVisible();
+  };
+  return { ...d, last, back, enter };
+}

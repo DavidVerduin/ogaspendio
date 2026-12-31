@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { accessOf } from '../core/api';
+import { native } from '../core/native';
 import { Session } from '../core/session';
 
 @Component({
@@ -8,6 +10,7 @@ import { Session } from '../core/session';
   template: `<main><div class="hero"><img src="favicon.svg" alt="" width="72" height="72"><h1>Ogaspendio</h1><p class="muted">Tus gastos, apuntados en tres toques.</p></div>
     <form class="panel" (ngSubmit)="send()">
       <h2>{{ signup() ? 'Crear cuenta' : 'Entrar' }}</h2>
+      @if (native) { <label class="field"><span>Dirección de tu servidor</span><input name="s" [(ngModel)]="server" inputmode="url" autocapitalize="none" autocomplete="url" spellcheck="false" aria-describedby="dir" required></label><p class="small muted" id="dir">La misma con la que abres Ogaspendio en el navegador.</p> }
       <label class="field"><span>Usuario</span><input name="u" [(ngModel)]="username" autocomplete="username" autocapitalize="none" required></label>
       @if (signup()) { <label class="field"><span>Tu nombre</span><input name="d" [(ngModel)]="displayName" autocomplete="nickname"></label> }
       <label class="field"><span>Contraseña{{ signup() ? ' (mínimo 8 caracteres)' : '' }}</span><input name="p" type="password" [(ngModel)]="password" [autocomplete]="signup() ? 'new-password' : 'current-password'" required></label>
@@ -23,6 +26,7 @@ export class AuthPage {
   readonly s = inject(Session); private readonly router = inject(Router);
   readonly volver = input<string>(); /** La sesión caducó: hay usuario recordado, pero debe volver a entrar. */ readonly otra = input<string>();
   readonly signup = signal(false); readonly error = signal(''); readonly busy = signal(false);
+  readonly native = native; server = accessOf()?.server ?? '';
   username = ''; displayName = ''; password = '';
   constructor() { this.s.load().then(() => { if (!this.s.user()) return; if (this.otra()) this.username = this.s.user()!.username; else this.go(); }).catch(() => {}); }
   /** Tras volver a entrar se recarga: puede ser otro usuario, con otros datos. */
@@ -30,8 +34,8 @@ export class AuthPage {
   async send() {
     this.busy.set(true); this.error.set('');
     try {
-      if (this.signup()) await this.s.register({ username: this.username, displayName: this.displayName || this.username, password: this.password });
-      else await this.s.login(this.username, this.password);
+      if (this.signup()) await this.s.register({ username: this.username, displayName: this.displayName || this.username, password: this.password }, this.server);
+      else await this.s.login(this.username, this.password, this.server);
       this.go();
     } catch (e: any) { this.error.set(e.message); } finally { this.busy.set(false); }
   }

@@ -5,6 +5,7 @@ import { exportCsv, planImport } from '@shared/src/exchange.js';
 import { euros } from '@shared/src/format.js';
 import { MAX_GROUP } from '@shared/src/ops.js';
 import { Data } from '../core/data';
+import { Files, native } from '../core/native';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Icon } from '../ui/icon';
@@ -49,6 +50,7 @@ export class ExchangePage {
     if (ok) { this.undo.done(`${p.count} ${p.count === 1 ? 'movimiento importado' : 'movimientos importados'}`); this.text.set(''); void this.router.navigateByUrl('/movimientos'); }
   }
   save() {
+    if (native) return void this.toast.try(async () => { const { saved } = await Files.save({ name: `ogaspendio-${today()}.csv`, type: 'text/csv', text: exportCsv(this.data.movements(), this.data.tags()) }); if (saved) this.toast.show('Guardado'); });
     const url = URL.createObjectURL(new Blob([exportCsv(this.data.movements(), this.data.tags())], { type: 'text/csv' })), a = document.createElement('a');
     a.href = url; a.download = `ogaspendio-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }

@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { createUsageQueue } from '@shared/client/usage-queue.js';
 import { today } from '@shared/src/dates.js';
 import { createAttempt } from '@shared/src/usage.js';
+import { request } from './api';
 import { Data } from './data';
 import { Session } from './session';
 import { Trail } from './trail';
@@ -65,8 +66,7 @@ export class Usage {
   async set(on: boolean) { if (!on) { this.queue.clear(); this.current = null; } await this.data.setPrefs({ usage: on }); }
   private async send(items: unknown[]) {
     if (!this.on()) { this.queue.clear(); return false; }
-    const r = await fetch('/api/usage', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ items }), signal: AbortSignal.timeout(20_000) });
-    await r.text(); // sin leer la respuesta, el navegador deja la conexión abierta
-    return r.ok || r.status === 400; // 400: no lo admitirá nunca, no tiene sentido insistir
+    const { status } = await request('POST', '/usage', { items }, { wait: 20_000 });
+    return status === 200 || status === 400; // 400: no lo admitirá nunca, no tiene sentido insistir
   }
 }

@@ -1,4 +1,5 @@
 import { DOCUMENT, inject, Injectable, signal } from '@angular/core';
+import { native, Screen } from './native';
 import { AUTO, THEMES } from './themes';
 
 const KEY = 'ogaspendio.tema';
@@ -17,6 +18,7 @@ export class Look {
     const t = THEMES.find((x) => x.id === id) ?? THEMES[0], root = this.doc.documentElement;
     for (const [k, v] of Object.entries(t.vars)) root.style.setProperty(`--${k}`, v);
     root.style.colorScheme = t.dark ? 'dark' : 'light'; root.dataset['theme'] = t.id;
+    if (native) Screen.bars({ dark: t.dark }).catch(() => {});
     this.doc.querySelector('meta[name=theme-color]')?.setAttribute('content', t.vars['bg']);
   }
 }

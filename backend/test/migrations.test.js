@@ -23,7 +23,7 @@ const CLASH = [{ field: 'category', winner: 'op', op: 'cat-ocio', current: 'cat-
 const DATA = {
   '001_users.sql': (db) => {
     db.run("INSERT INTO users(id,username,display_name,password_hash,role,created_at) VALUES ('u1','ana','Ana','scrypt$x$y','admin','2026-12-26T00:00:00Z')");
-    db.run("INSERT INTO sessions VALUES ('hash','u1',4000000000000)"); db.run("INSERT INTO settings VALUES ('registrationOpen','false')");
+    db.run("INSERT INTO sessions(token_hash,user_id,expires_at) VALUES ('hash','u1',4000000000000)"); db.run("INSERT INTO settings VALUES ('registrationOpen','false')");
   },
   '002_ops.sql': (db) => {
     const recs = new Map();
