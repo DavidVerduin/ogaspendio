@@ -9,7 +9,7 @@ import { TagPicker } from './tag-picker';
 @Component({
   selector: 'tag-dialog', imports: [TagPicker], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<dialog #box aria-labelledby="tags-title" (cancel)="$event.preventDefault(); closed.emit(false)"><h2 id="tags-title">Tags de {{ moves().length }} {{ moves().length === 1 ? 'movimiento' : 'movimientos' }}</h2>
-    @for (k of kinds(); track k.id) { @if (kinds().length > 1) { <h3>{{ k.name }}</h3> } <tag-picker [kind]="k.id" [label]="k.name" [picked]="k.all" [some]="k.some" (tapped)="tap($event, k.all)"/> } @empty { <p class="muted">Los traspasos entre cuentas no llevan tags.</p> }
+    @for (k of kinds(); track k.id) { @if (kinds().length > 1) { <h3>{{ k.name }}</h3> } <tag-picker [kind]="k.id" [label]="k.name" [picked]="k.all" [some]="k.some" (tapped)="tap($event, k.all)"/> }
     <footer><button class="btn" type="button" (click)="closed.emit(false)">Cancelar</button><button class="btn primary" type="button" [disabled]="!want().size || busy()" (click)="save()">Guardar</button></footer></dialog>`,
   styles: `dialog{margin:auto;width:min(560px,calc(100vw - 1.5rem));max-height:calc(100dvh - 3rem);border:0;border-radius:var(--r);padding:1.2rem;background:var(--surface);color:var(--text);box-shadow:0 20px 60px rgb(0 0 0/.35);overflow-y:auto} dialog[open]{display:grid;gap:1rem} dialog::backdrop{background:rgb(0 0 0/.5)} footer{display:grid;grid-template-columns:1fr 1.5fr;gap:.6rem;position:sticky;bottom:-1.2rem;background:var(--surface);padding:.6rem 0}`,
 })

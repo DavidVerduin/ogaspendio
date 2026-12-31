@@ -1,21 +1,22 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { today } from '@shared/src/dates.js';
 import { OgaGroup, Ogacount } from '../core/ogacount';
 import { Toast } from '../core/toast';
+import { DateField } from '../ui/date-field';
 import { Icon } from '../ui/icon';
 import { Topbar } from '../ui/topbar';
 
 /** Conexión con Ogacount y qué se trae de allí. */
 @Component({
-  selector: 'page-ogacount', imports: [Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-ogacount', imports: [DateField, Topbar, Icon], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<ui-topbar heading="Ogacount" back="/ajustes"/><main class="page">
     @if (error(); as e) { <section class="panel"><p class="error" role="alert">{{ e }}</p><button class="btn" type="button" (click)="load()">Reintentar</button></section> }
     @else if (oga.name() === null) { <form class="panel" (submit)="$event.preventDefault(); enter()"><h2>Conectar</h2><p class="muted">Entra con tu cuenta de Ogacount para repartir gastos desde aquí. La contraseña se usa una vez y no se guarda.</p>
       <label class="field">Usuario de Ogacount<input #u name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required maxlength="60" [value]="user()" (input)="user.set(u.value)"></label>
       <label class="field">Contraseña de Ogacount<input #p name="password" type="password" autocomplete="off" required maxlength="200" [value]="pass()" (input)="pass.set(p.value)"></label>
       <button class="btn primary" [disabled]="busy() || !user().trim() || !pass()">{{ busy() ? 'Conectando…' : 'Conectar' }}</button></form> }
-    @else if (oga.name(); as n) { <form class="panel" (submit)="$event.preventDefault(); sync(since.value)"><h2>Sincronizar</h2><p class="muted">Trae tu parte de los gastos de tus grupos, sin tags, y después te ayuda a ponérselos. Los pagos entre personas no se traen.</p>
-        <label class="field">Traer gastos desde<input #since type="date" required [value]="oga.since() ?? oga.suggested" [max]="today" (change)="since.value && oga.since() && oga.setSync({ ogaSince: since.value })"></label>
+    @else if (oga.name(); as n) { <form class="panel" (submit)="$event.preventDefault(); sync()"><h2>Sincronizar</h2><p class="muted">Trae tu parte de los gastos de tus grupos, sin tags, y después te ayuda a ponérselos. Los pagos entre personas no se traen.</p>
+        <div class="field">Traer gastos desde<date-field label="Traer gastos desde" [value]="since()" [max]="today" (changed)="from.set($event); oga.since() && oga.setSync({ ogaSince: $event })"/></div>
         @if (groups(); as gs) { @if (gs.length) { <fieldset><legend>Grupos</legend>@for (g of gs; track g.id) { <label class="check"><input type="checkbox" [checked]="!oga.off().has(g.id)" (change)="toggle(g.id)">{{ g.name }}</label> }</fieldset> } @else { <p>No tienes ningún grupo en euros en el que hayas dicho quién eres.</p> } }
         <button class="btn primary" [disabled]="oga.syncing()"><ui-icon name="sync"/>{{ oga.syncing() ? 'Sincronizando…' : 'Sincronizar' }}</button>
         @if (oga.hidden(); as h) { <p class="small muted">{{ h === 1 ? 'Hay 1 gasto que borraste aquí y no se ha traído.' : 'Hay ' + h + ' gastos que borraste aquí y no se han traído.' }}</p><button class="btn" type="button" [disabled]="oga.syncing()" (click)="oga.sync(true)">Volver a traerlos</button> }</form>
@@ -25,7 +26,7 @@ import { Topbar } from '../ui/topbar';
 })
 export class OgacountPage implements OnInit {
   readonly oga = inject(Ogacount); private readonly toast = inject(Toast);
-  readonly error = signal(''); readonly busy = signal(false); readonly user = signal(''); readonly pass = signal(''); readonly groups = signal<OgaGroup[] | null>(null); readonly today = today();
+  readonly error = signal(''); readonly busy = signal(false); readonly user = signal(''); readonly pass = signal(''); readonly groups = signal<OgaGroup[] | null>(null); readonly today = today(); /** La elegida antes de la primera vez, que aún no se guarda. */ readonly from = signal(''); readonly since = computed(() => this.oga.since() ?? (this.from() || this.oga.suggested));
   ngOnInit() { void this.load(); }
   /** Si la conexión ha caducado no es un error: sale el formulario para conectar. */
   async load() { this.error.set(''); try { await this.oga.load(); if (this.oga.name()) this.groups.set((await this.oga.groups()).filter((g) => g.ready)); } catch (e: any) { if (this.oga.name() !== null) this.error.set(e.message); } }
@@ -33,6 +34,6 @@ export class OgacountPage implements OnInit {
   enter() { return this.work(async () => { await this.oga.connect(this.user().trim(), this.pass()); this.pass.set(''); await this.load(); }, 'Conectado con Ogacount'); }
   toggle(id: string) { const s = new Set(this.oga.off()); if (!s.delete(id)) s.add(id); void this.oga.setSync({ ogaOff: [...s] }); }
   /** La primera vez queda guardada la fecha que se ve, aunque no se haya tocado. */
-  async sync(since: string) { if (since !== this.oga.since()) await this.oga.setSync({ ogaSince: since }); await this.oga.sync(); }
+  async sync() { if (!this.oga.since()) await this.oga.setSync({ ogaSince: this.since() }); await this.oga.sync(); }
   leave() { return this.work(() => this.oga.disconnect(), 'Desconectado. Lo ya repartido se queda como está'); }
 }

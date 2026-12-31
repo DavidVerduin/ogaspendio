@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { amount, device, newUser, online, settled, shot, spend, synced, test } from './helpers';
+import { amount, device, newUser, online, pickDate, settled, shot, spend, synced, test } from './helpers';
 
 test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, info) => {
   const { page, errors } = await newUser(browser, info); await page.goto('/'); await expect(page.getByText('Todavía no hay nada')).toBeVisible();
@@ -12,7 +12,7 @@ test('un gasto en tres pasos, y deshacerlo desde el aviso', async ({ browser }, 
 
 test('nota, fecha e ingreso', async ({ browser }, info) => {
   const { page } = await newUser(browser, info); await page.clock.setFixedTime(new Date('2026-12-16T12:00:00+01:00')); await page.goto('/'); await page.getByRole('link', { name: 'Apuntar ingreso' }).click(); await amount(page, '1300,5');
-  await page.getByLabel('Fecha').fill('2026-01-31'); await page.getByLabel('Nota').fill('Enero'); await page.getByRole('button', { name: 'Nómina' }).click();
+  await pickDate(page, 'Fecha', '2026-01-31'); await page.getByLabel('Nota').fill('Enero'); await page.getByRole('button', { name: 'Nómina' }).click();
   await expect(page.getByText('guardado · 31 ene')).toBeVisible(); await page.getByRole('radio', { name: 'Año' }).click(); // en otro mes: el aviso dice dónde ha quedado
   await expect(page.locator('move-row').getByRole('link', { name: /Nómina Enero \+1\.300,50/ })).toBeVisible();
 });

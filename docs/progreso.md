@@ -31,7 +31,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T26 | Inicio: botones iguales, dónut más grueso y resumen en el centro (#54) | Fusionada |
 | T27 | Teclado de importes sin operaciones (#55) | Fusionada |
 | T28 | Todas las cuentas son una (#56) | Fusionada |
-| T29 | Calendario propio (#57) | Pendiente |
+| T29 | Calendario propio (#57) | Fusionada |
 | T30 | Rediseño visual (#58) | Pendiente |
 | T31 | Tutorial sobre la propia aplicación (#59) | Pendiente, después de T30 |
 | T32 | Aplicación para Android (#60) | Pendiente |

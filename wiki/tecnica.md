@@ -91,6 +91,13 @@ Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, 
 
 ![Lista antes de importar](capturas/T25-banco.png)
 
+## Calendario
+`ui/calendar.ts` es una sola cinta de semanas: se cambia de mes desplazando, sin botones, y una línea escalonada separa un mes del siguiente. Detrás de cada día, una burbuja crece con lo gastado; el total del mes está en la cabecera. Al tocar el nombre del mes se alejan los años, para saltar a cualquiera. Con teclado: flechas, Inicio, Fin y Re/Av Pág (con Mayúsculas, un año).
+
+Solo se pintan las semanas a la vista y unas pocas de margen, así que da igual lo lejos que se llegue. Las cuentas de semanas y meses están en `shared/src/calendar.js`. `ui/date-field.ts` es el campo que lo abre; ninguna pantalla usa el calendario del navegador. En los tests, `pickDate(page, 'Fecha', 'AAAA-MM-DD')`.
+
+![Calendario](capturas/T29-calendario.png)
+
 ## Una sola cuenta
 Todo el dinero es una sola cuenta: no se pregunta con qué se paga ni se apuntan traspasos. «Saldo hoy», en Estadísticas, es todo lo ingresado menos todo lo gastado, sin contar lo apuntado con fecha futura.
 

@@ -13,7 +13,7 @@ export class Keypad {
   readonly keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', ',', '0', 'borrar'];
   readonly names: Record<string, string | null> = { ',': 'Coma', borrar: 'Borrar cifra' };
   physical(e: KeyboardEvent): void {
-    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input,select,textarea')) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest?.('input,select,textarea,dialog')) return;
     const k = ({ '.': ',', Backspace: 'borrar', Delete: 'vaciar' } as Record<string, string>)[e.key] ?? e.key;
     if (e.key === 'Enter') { if (!(e.target as HTMLElement).closest?.('button,a')) { e.preventDefault(); this.enter.emit(); } return; }
     if (/^\d$/.test(k) || this.keys.includes(k) || k === 'vaciar') { e.preventDefault(); this.key.emit(k); }

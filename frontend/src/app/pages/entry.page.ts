@@ -12,6 +12,7 @@ import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
 import { Usage } from '../core/usage';
 import { ColorIcon } from '../ui/color-icon';
+import { DateField } from '../ui/date-field';
 import { Icon } from '../ui/icon';
 import { Keypad } from '../ui/keypad';
 import { ShareDialog } from '../ui/share-dialog';
@@ -19,14 +20,14 @@ import { flip } from '../ui/tag-picker';
 
 /** Apuntar o modificar. Al crear, tocar un tag guarda: importe y tag, nada más es obligatorio. Con «Varios» se eligen los que hagan falta y se guarda con el botón. */
 @Component({
-  selector: 'page-entry', imports: [Keypad, Icon, ColorIcon, ShareDialog], changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(document:keydown.escape)': 'sharing() || close()' },
+  selector: 'page-entry', imports: [DateField, Keypad, Icon, ColorIcon, ShareDialog], changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(document:keydown.escape)': 'escape()' },
   template: `@if (ready()) { <main [class]="type()"><header><button class="btn ghost icon" type="button" (click)="close()" aria-label="Cerrar"><ui-icon name="close"/></button>
       <h1 class="sr">{{ id() ? 'Modificar' : 'Apuntar' }} {{ names[type()] }}</h1>
       <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'expense'" (click)="setType('expense')">Gasto</button><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'income'" (click)="setType('income')">Ingreso</button></div>
       @if (id()) { <button class="btn ghost icon" type="button" (click)="remove()" aria-label="Borrar"><ui-icon name="trash"/></button> } @else { <span class="btn icon ghost" aria-hidden="true"></span> }</header>
     <section class="left"><output class="amount num" [class.empty]="!expr()" [class.ask]="ask()" aria-live="polite" aria-label="Importe"><span>{{ expr() || '0' }}<small>€</small></span></output>
-      <div class="opts"><label><span class="sr">Fecha</span><input type="date" [value]="date()" (change)="setDate($any($event.target).value)" aria-label="Fecha"></label>
+      <div class="opts"><date-field [value]="date()" [steps]="true" (changed)="setDate($event)"/>
         <input class="note" [value]="note()" (input)="note.set($any($event.target).value)" (change)="noted()" maxlength="300" placeholder="Añadir nota" aria-label="Nota" enterkeyhint="done" (keydown.enter)="$any($event.target).blur()">
         @if (id() && type() === 'expense' && !locked()) { <button class="btn share" type="button" (click)="share()"><ui-icon name="users"/>Repartir</button> }</div></section>
     <section class="cats" aria-label="Tags">@if (choices().length > 1) { <button type="button" class="many" [attr.aria-pressed]="many()" (click)="several()"><color-icon icon="tags" color="#34454f"/><span>Varios</span></button> } @for (c of choices(); track c.id) { <button type="button" [attr.aria-pressed]="tags().includes(c.id)" (click)="pick(c.id)"><color-icon [icon]="c.icon" [color]="c.color"/><span>{{ c.name }}</span></button> }
@@ -66,7 +67,7 @@ export class EntryPage implements OnInit, OnDestroy {
   /** Solo anota que la nota se ha rellenado, corregido o vaciado. En iOS tocar un tag no saca el foco: por eso también se llama al guardar. */
   noted() { if (this.note() !== this.lastNote) { this.lastNote = this.note(); this.usage.field('nota', !this.note().trim()); } }
   setType(t: Movement['type']) { if (t !== this.type()) { this.type.set(t); this.usage.type(t); this.tags.set([]); } }
-  setDate(v: string) { if (v) { this.date.set(v); this.usage.field('fecha'); } }
+  setDate(v: string) { this.date.set(v); this.usage.field('fecha'); }
   /** Al modificar, la primera cifra sustituye al importe que había, como en una calculadora. */
   key(k: string) { this.usage.tap(/^[\d,]$/.test(k) ? 'cifra' : 'borrar'); this.expr.update((e) => press(this.fresh && /^[\d,]$/.test(k) ? '' : e, k)); this.fresh = false; }
   pick(id: string) {
@@ -109,5 +110,7 @@ export class EntryPage implements OnInit, OnDestroy {
   }
   async remove() { const there = this.mine(); if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: this.id()! }]); return true; })) { this.usage.end('deleted', this.id()); this.undo.done(there ? 'Borrado aquí. En Ogacount sigue estando' : 'Borrado'); this.leave(); } }
   close() { this.leave(); }
+  /** Con una ventana abierta, Escape la cierra a ella. */
+  escape() { if (!document.querySelector('dialog[open]')) this.close(); }
   private leave() { if (history.state?.navigationId > 1) this.location.back(); else this.router.navigateByUrl('/', { replaceUrl: true }); }
 }
