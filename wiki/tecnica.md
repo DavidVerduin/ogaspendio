@@ -54,6 +54,15 @@ En Movimientos, «Seleccionar» convierte las líneas en casillas. Las acciones 
 
 «Etiquetar» (`/etiquetar`) recorre lo que no tiene tags, y con `?tag=` lo que ya lleva uno, para cambiarlo. Junta los que tienen la misma nota sin contar números ni signos, porque los bancos añaden códigos distintos al mismo comercio. Un toque etiqueta el grupo y pasa al siguiente. Las sugerencias salen de lo ya etiquetado (`shared/src/suggest.js`), en el propio dispositivo: primero la misma nota, luego palabras en común y después lo más usado. Cada paso es un solo cambio y se deshace de una vez.
 
+## Repartir con Ogacount
+Un gasto, o varios elegidos en Movimientos, se manda a un grupo de Ogacount. Allí queda entero y pagado por uno mismo; aquí, `amount` pasa a ser solo la parte propia, que es lo que cuenta en saldos, presupuestos y estadísticas. El total va en `whole` y el gasto de allí, en `shared` («grupo/gasto»). El importe de un gasto repartido no se modifica aquí: lo decide Ogacount, y la parte propia se lee siempre de él. «Dejar de repartir» lo borra allí y aquí lo devuelve entero.
+
+El navegador habla solo con este servidor, que hace de intermediario (`backend/src/ogacount.js`). Se entra una vez con la cuenta de Ogacount: se guarda la llave de esa sesión y nunca la contraseña. La dirección de Ogacount la fija quien administra (`OGACOUNT_URL`), así que nadie puede hacer que el servidor se conecte a otro sitio.
+
+El identificador del gasto sale del usuario y del movimiento (`shared/src/ogacount.js`). Si la red se corta a mitad, repetir el envío encuentra el gasto ya creado y no lo duplica. Los movimientos los cambia el dispositivo con el motor de siempre. «Deshacer» no actúa sobre un reparto, porque también cambiaría algo fuera de aquí.
+
+Las pruebas usan un Ogacount simulado (`backend/test/ogacount-falso.js`). Con `OGACOUNT_REAL=<dirección>`, las del servidor corren contra uno de verdad, y así se comprueba que el simulado se le parece.
+
 ## Instalación y uso sin red
 Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte: si hay varias pestañas, las que tengan algo a medias esperan a terminarlo.
 

@@ -13,6 +13,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', title: 'Ogaspendio', loadComponent: () => import('./pages/home.page').then((m) => m.HomePage) },
       { path: 'movimientos', title: T('Movimientos'), loadComponent: () => import('./pages/moves.page').then((m) => m.MovesPage) },
       { path: 'etiquetar', title: T('Etiquetar'), loadComponent: () => import('./pages/label.page').then((m) => m.LabelPage) },
+      { path: 'ogacount', title: T('Ogacount'), loadComponent: () => import('./pages/ogacount.page').then((m) => m.OgacountPage) },
       { path: 'tags', title: T('Tags'), loadComponent: () => import('./pages/tags.page').then((m) => m.TagsPage) },
       { path: 'tags/nuevo/:kind', title: T('Nuevo tag'), loadComponent: () => import('./pages/tag.page').then((m) => m.TagPage) },
       { path: 'tags/:id', title: T('Tag'), loadComponent: () => import('./pages/tag.page').then((m) => m.TagPage) },

@@ -34,6 +34,7 @@ const DATA = {
     db.run("INSERT INTO usage VALUES ('u1','intento-01','2026-12-26','create','expense','inicio','movil',1,'2026.12.26',3000,3,'saved',NULL,'[]',1)");
     db.run("INSERT INTO usage_daily VALUES ('2026-01-01','create','movil','2026.01.01','saved',2,6000,6,1)");
   },
+  '006_ogacount.sql': (db) => db.run("INSERT INTO ogacount VALUES ('u1','llave','Ana','2026-12-31T00:00:00Z')"),
   // Lo de arriba se escribe como antes de los tags: a partir de esta versión ya estaría convertido.
   '005_tags.sql': (db) => db.raw.exec(fs.readFileSync(path.join(DIR, '005_tags.sql'), 'utf8')),
 };
