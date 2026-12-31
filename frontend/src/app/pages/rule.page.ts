@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
 import { randomId } from '@shared/client/engine.js';
 import { addDays } from '@shared/src/dates.js';
-import { centsOf, decimalOf } from '@shared/src/exchange.js';
+import { centsOf } from '@shared/src/exchange.js';
 import { datesUntil, nextDate, pendingRepeats } from '@shared/src/repeat.js';
 import { MAX_AMOUNT } from '@shared/src/schema.js';
 import { Data, Rule } from '../core/data';
@@ -52,7 +52,7 @@ export class RulePage implements OnInit {
   }
   setType(t: Rule['type']) { if (t !== this.type()) { this.type.set(t); this.category.set(''); this.to.set(''); } }
   async save() {
-    const text = this.amount().trim(), amount = text ? centsOf(text, decimalOf([text])) : null, move = this.type() === 'transfer', bad = (s: string) => this.toast.show(s, true);
+    const text = this.amount().trim(), amount = text ? centsOf(text) : null, move = this.type() === 'transfer', bad = (s: string) => this.toast.show(s, true);
     if (!amount || amount < 0 || amount > MAX_AMOUNT) return bad('El importe no es válido');
     if (!move && !this.category()) return bad('Elige una categoría');
     if (move && (!this.to() || this.to() === this.account())) return bad('Elige otra cuenta de destino');

@@ -225,6 +225,12 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | Tarea | Qué | Terminada cuando |
 |---|---|---|
 | T19 | Tutorial de primera vez: tres pasos, una frase cada uno | Sale solo la primera vez, en cualquiera de los dispositivos de la cuenta, y se puede saltar |
+| T20 | Importar bien los importes de Monefy con millares | Un fichero con importes como `1.234.56` se importa sin filas rechazadas |
+| T21 | Tags en lugar de categorías, varios por movimiento | Nadie pierde su categoría, ni en el servidor, ni en el dispositivo, ni en lo que estaba por enviar |
+| T22 | Selección múltiple y etiquetado rápido | Lo que llega sin tags se etiqueta con un toque cada uno, agrupado por nota |
+| T23 | Repartir gastos en Ogacount | Uno o varios a la vez; aquí queda solo mi parte y se puede volver atrás |
+| T24 | Sincronizar con Ogacount | Trae mi parte de lo que pagan otros, sin duplicar |
+| T25 | Importar de Revolut y de ING | Se elige qué entra; dos ficheros que se solapan no duplican |
 
 ## Riesgos
 | Riesgo | Cómo se reduce |

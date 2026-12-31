@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fc from 'fast-check';
 import { parseCsv, plainText, safeText, separatorOf, toCsv } from '../src/csv.js';
-import { centsOf, dateOf, dayFirstOf, decimalOf, exportCsv, planImport } from '../src/exchange.js';
+import { centsOf, dateOf, dayFirstOf, exportCsv, planImport } from '../src/exchange.js';
 import { applyOp, createOp, validateOp } from '../src/ops.js';
 import { stampOf } from '../src/hlc.js';
 
@@ -23,8 +23,18 @@ test('CSV: separadores, comillas, saltos de línea y BOM', () => {
 });
 test('una nota no se convierte en fórmula, y al volver es la misma', () => { assert.equal(safeText('=1+1'), "'=1+1"); assert.equal(safeText('pan'), 'pan'); fc.assert(fc.property(fc.string(), (s) => assert.equal(plainText(safeText(s)), s))); });
 test('importes con coma o punto', () => {
-  assert.equal(decimalOf(['1.234,56', '3']), ','); assert.equal(decimalOf(['1,234.56']), '.'); assert.equal(decimalOf(['1.234']), ','); assert.equal(decimalOf(['1,234']), '.'); assert.equal(decimalOf(['5']), '.');
-  for (const [v, d, r] of [['1.234,56', ',', 123456], ['-1,234.5', '.', -123450], ['−3 €', ',', -300], ['12', '.', 1200], ['0,07', ',', 7], ['1,5000', ',', 150], ['x', '.', null], ['', '.', null], ['1.2.3', '.', null]]) assert.equal(centsOf(v, d), r, v);
+  for (const [v, r] of [['1.234,56', 123456], ['-1,234.5', -123450], ['−3 €', -300], ['12', 1200], ['0,07', 7], ['12.5', 1250], ['1,5000', 150], ['1234.500', 123450], ['0.500', 50], ['1.234.567,8', 123456780], ['x', null], ['', null], ['1.2.3', null], ['12.34.56', null], ['1.2345.678', null], ['5-', null]]) assert.equal(centsOf(v), r, v);
+});
+test('Monefy usa el mismo signo para los millares y para los decimales', () => {
+  for (const [v, r] of [['1.234.56', 123456], ['-9.876.54', -987654], ['7.000', 700000], ['-7.000', -700000], ['1.234.5', 123450], ['1,234,56', 123456], ['12.345.678.9', 1234567890]]) assert.equal(centsOf(v), r, v);
+  const p = planImport('date,account,category,amount,currency,converted amount,currency,description\n26/12/2026,Efectivo,Nómina,1.234.56,EUR,1.234.56,EUR,\n25/12/2026,Efectivo,Casa,-7.000,EUR,-7.000,EUR,obra\n24/12/2026,Efectivo,Casa,-3.5,EUR,-3.5,EUR,pan\n', ctx());
+  valid(p.changes); assert.deepEqual(p.problems, []); assert.deepEqual(p.changes.map((c) => c.fields.amount), [123456, 700000, 350]);
+});
+test('propiedad: un importe escrito con cualquiera de las costumbres se lee igual', () => {
+  const group = (n, sep) => String(n).replace(/\B(?=(\d{3})+$)/g, sep);
+  fc.assert(fc.property(fc.integer({ min: 1, max: 1e11 }), fc.constantFrom(['.', ','], [',', '.'], ['.', '.'], ['', ','], ['', '.'], [' ', ',']), fc.boolean(), (cents, [sep, dec], neg) => {
+    assert.equal(centsOf(`${neg ? '-' : ''}${group(Math.floor(cents / 100), sep)}${dec}${String(cents % 100).padStart(2, '0')}`), neg ? -cents : cents);
+  }), { numRuns: 500 });
 });
 test('fechas: el fichero dice si va antes el día o el mes', () => {
   assert.equal(dayFirstOf(['01/02/2026', '26/12/2026']), true); assert.equal(dayFirstOf(['01/02/2026', '12/26/2026']), false); assert.equal(dayFirstOf(['01/02/2026']), null); assert.equal(dayFirstOf(['2026-01-02']), true); assert.equal(dateOf('1/2/26', true), '2026-02-01'); assert.equal(dateOf('12/26/2026', false), '2026-12-26'); assert.equal(dateOf('2026-12-26T10:00', true), '2026-12-26'); assert.equal(dateOf('31/02/2026', true), null); assert.equal(dateOf('ayer', true), null);

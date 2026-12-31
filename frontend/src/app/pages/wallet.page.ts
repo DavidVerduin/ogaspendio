@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnInit, signal } from '@angular/core';
-import { centsOf, decimalOf } from '@shared/src/exchange.js';
+import { centsOf } from '@shared/src/exchange.js';
 import { MAX_AMOUNT } from '@shared/src/schema.js';
 import { plain } from '@shared/src/search.js';
 import { Account, Data } from '../core/data';
@@ -34,7 +34,7 @@ export class WalletPage implements OnInit {
     this.ready.set(true);
   }
   async save() {
-    const name = this.name().trim(), all = this.data.accounts(), text = this.initial().trim(), initial = text ? centsOf(text, decimalOf([text])) : 0; if (!name) return;
+    const name = this.name().trim(), all = this.data.accounts(), text = this.initial().trim(), initial = text ? centsOf(text) : 0; if (!name) return;
     if (initial === null || Math.abs(initial) > MAX_AMOUNT) { this.toast.show('El saldo inicial no es un importe válido', true); return; }
     if (all.some((a) => a.id !== this.id() && plain(a.name) === plain(name))) { this.toast.show('Ya hay una cuenta con ese nombre', true); return; }
     const f = { name, icon: this.icon(), color: this.color(), initial };

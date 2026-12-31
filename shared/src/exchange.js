@@ -27,19 +27,14 @@ export function hash(s) {
   a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
   return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
 }
-/** ¿Coma o punto decimal? Lo dice el fichero entero, no cada número. @param {string[]} values */
-export function decimalOf(values) {
-  let comma = 0, dot = 0;
-  for (const v of values) { const m = /([.,])\d{1,2}$/.exec(v.replace(/[^\d.,]/g, '')); if (m) { if (m[1] === ',') comma++; else dot++; } }
-  // Sin decimales a la vista, un separador seguido de tres cifras es de millares.
-  if (!comma && !dot) return values.some((v) => /\d\.\d{3}(\D|$)/.test(v)) ? ',' : '.';
-  return comma > dot ? ',' : '.';
-}
-/** Céntimos con signo, o null. @param {string} v @param {string} dec */
-export function centsOf(v, dec) {
-  const s = v.replace(/[−–]/g, '-').replace(/[^\d.,-]/g, '').replaceAll(dec === ',' ? '.' : ',', '');
-  const m = /^(-?)(\d+)(?:[.,](\d{1,2})0*)?$/.exec(s);
-  return m ? (m[1] ? -1 : 1) * (Number(m[2]) * 100 + Number((m[3] ?? '').padEnd(2, '0'))) : null;
+/**
+ * Céntimos con signo, o null. Un separador seguido de tres cifras es de millares, sea coma o punto: Monefy usa el mismo
+ * para las dos cosas (1.234.56). Con un cero delante no hay millares que separar: 0.500 son cincuenta céntimos.
+ * @param {string} v
+ */
+export function centsOf(v) {
+  const m = /^(-?)([1-9]\d{0,2}(?:[.,]\d{3})+|\d+)(?:[.,](\d{1,2})0*)?$/.exec(v.replace(/[−–]/g, '-').replace(/[^\d.,-]/g, ''));
+  return m ? (m[1] ? -1 : 1) * (Number(m[2].replace(/\D/g, '')) * 100 + Number((m[3] ?? '').padEnd(2, '0'))) : null;
 }
 /** Orden de día y mes: lo resuelve una fecha con un número mayor que 12. null si no se puede saber. @param {string[]} values */
 export function dayFirstOf(values) {
@@ -68,7 +63,7 @@ export function planImport(text, { categories, accounts, state, dayFirst }) {
   const missing = ['date', 'amount', 'category'].filter((k) => col[k] < 0);
   if (missing.length) throw new Error(`No parece un fichero de movimientos: falta la columna «${missing.map((k) => COLUMNS[/** @type {'date'} */ (k)].at(1)).join('», «')}»`);
   const body = rows.slice(1), at = (/** @type {string[]} */ r, /** @type {string} */ k) => (col[k] < 0 ? '' : plainText(r[col[k]] ?? ''));
-  const dec = decimalOf(body.map((r) => at(r, 'amount'))), known = dayFirstOf(body.map((r) => at(r, 'date'))), first = known ?? dayFirst ?? true;
+  const known = dayFirstOf(body.map((r) => at(r, 'date'))), first = known ?? dayFirst ?? true;
   /** @type {Change[]} */
   const making = [];
   /** @type {Change[]} */
@@ -93,7 +88,7 @@ export function planImport(text, { categories, accounts, state, dayFirst }) {
     return id;
   };
   body.forEach((r, i) => {
-    const line = i + 2, cents = centsOf(at(r, 'amount'), dec), date = dateOf(at(r, 'date'), first), cat = at(r, 'category'), kind = Object.entries(TYPES).find(([k, v]) => [k, v].includes(plain(at(r, 'type'))))?.[0];
+    const line = i + 2, cents = centsOf(at(r, 'amount')), date = dateOf(at(r, 'date'), first), cat = at(r, 'category'), kind = Object.entries(TYPES).find(([k, v]) => [k, v].includes(plain(at(r, 'type'))))?.[0];
     if (!date) { problems.push({ line, error: `Fecha no válida: «${at(r, 'date')}»` }); return; }
     if (cents === null || Math.abs(cents) > MAX_AMOUNT) { problems.push({ line, error: `Importe no válido: «${at(r, 'amount')}»` }); return; }
     if (!cents) { problems.push({ line, error: 'Importe cero' }); return; }
