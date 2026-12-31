@@ -46,8 +46,8 @@ export function planBank(sheets, { movements, state: stateOf }) {
     if (money && !['eur', '€', 'euro', 'euros'].includes(money)) { out.foreign++; continue; }
     if (state && !state.startsWith('complet')) { if (state.startsWith('pend')) out.pending++; else out.void++; continue; } // lo pendiente aún puede cambiar de importe
     const cents = base - fee, note = [cell(r, 'note'), cell(r, 'more')].filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(0, 300); if (!cents) continue; if (Math.abs(cents) > MAX_AMOUNT) { out.unread++; continue; }
-    // Con hora, la hora distingue dos compras iguales; sin ella, el saldo que quedó. Escrito siempre igual, venga de Excel o de CSV.
-    const time = /\d{1,2}:\d{2}(:\d{2})?/.exec(cell(r, 'date'))?.[0], key = [day, time ?? centsOf(cell(r, 'balance')) ?? '', cents, plain(note)].join('|'), n = seen.get(key) ?? 0, id = `bnk-${hash(key)}-${n}`; seen.set(key, n + 1);
+    // Con hora, la hora distingue dos compras iguales; sin ella, el saldo que quedó. Escrito siempre igual, venga de Excel o de CSV. La medianoche cuenta como sin hora: Excel no las distingue.
+    const time = /\d{1,2}:\d{2}(:\d{2})?/.exec(cell(r, 'date'))?.[0].replace(/^0?0:00(:00)?$/, ''), key = [day, time || (centsOf(cell(r, 'balance')) ?? ''), cents, plain(note)].join('|'), n = seen.get(key) ?? 0, id = `bnk-${hash(key)}-${n}`; seen.set(key, n + 1);
     const was = stateOf(id); if (was === 'alive') { out.already++; ids.add(id); continue; }
     const about = plain([cell(r, 'type'), cell(r, 'group'), cell(r, 'sub'), note].join(' '));
     out.items.push({ id, date: day, type: cents < 0 ? 'expense' : 'income', amount: Math.abs(cents), note, doubt: OWN.test(about) || (bank !== 'Revolut' && /\brevolut\b/.test(about)) ? 'propio' : '', back: was === 'deleted' });

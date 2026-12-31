@@ -41,6 +41,7 @@ test('Revolut: comisiones, recargas, pendientes, anulados y otras monedas', asyn
 test('dos ficheros que se solapan, o el mismo dos veces, no duplican', async () => {
   const first = await plan(REVOLUT), ids = new Set(first.items.map((x) => x.id)), alive = (/** @type {string} */ id) => (ids.has(id) ? 'alive' : null), again = await plan(REVOLUT, { state: alive }); assert.deepEqual([again.items.length, again.already], [0, 6]);
   const more = `${HEAD}${REVOLUT.split('\n').slice(4).join('\n')}CARD_PAYMENT,Current,2026-12-26 10:00:00,2026-12-26 11:00:00,Nuevo,-1.00,0.00,EUR,COMPLETED,64.10\n`, next = await plan(more, { state: alive }); assert.deepEqual(brief(next), [['2026-12-26', 'expense', 100, 'Nuevo', '']]);
+  const night = (/** @type {string} */ d) => `${HEAD}CARD_PAYMENT,Current,${d},${d},Taxi,-9.00,0.00,EUR,COMPLETED,55.10\n`; assert.equal((await plan(night('2026-12-27 00:00:00'))).items[0].id, (await plan(night('2026-12-27'))).items[0].id, 'Excel no guarda la hora de un pago hecho justo a medianoche');
   const same = 'Fecha;Concepto;Importe\n01/12/2026;Metro;-1,50\n01/12/2026;Metro;-1,50\n', two = await plan(same); assert.equal(two.bank, null); assert.equal(new Set(two.items.map((x) => x.id)).size, 2, 'dos billetes iguales el mismo día son dos');
 });
 
