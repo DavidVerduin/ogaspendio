@@ -79,6 +79,14 @@ export function createOgacount({ db, config, timeoutMs = 15_000 }) {
   });
   r.get(`${base}/groups/:group`, async (req, res) => { const { me, name, archived, members } = await open(as(req.user.id), groupId(req)); res.json({ me, name, archived, members }); });
 
+  /** Los gastos del grupo con mi parte, también los borrados. Los pagos entre personas no son gastos. */
+  r.get(`${base}/groups/:group/expenses`, async (req, res) => {
+    const id = groupId(req), ask = as(req.user.id), { me } = await open(ask, id), mine = await shares(ask, id, me);
+    // Los gastos, después de las partes: lo que se cree o se borre entre medias no puede parecer un gasto en el que no participo.
+    const { expenses } = (await ask('GET', `/groups/${id}`)).out;
+    res.json({ expenses: expenses.filter((e) => e.kind !== 'transfer').map((e) => ({ id: e.id, kind: e.kind, title: e.title, date: e.date, deleted: e.deleted, total: totalOf(e), share: mine.get(e.id) ?? 0 })) });
+  });
+
   /** Crea allí un gasto por movimiento, pagado por mí, entre `members` según sus coeficientes. */
   r.post(`${base}/groups/:group/expenses`, async (req, res) => {
     const id = groupId(req), { items, members } = req.body, ask = as(req.user.id);

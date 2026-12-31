@@ -44,7 +44,7 @@ export class Data {
   readonly tags = computed(() => byOrder(this.labels())); readonly accounts = computed(() => byOrder(this.accs()));
   /** Gastos e ingresos sin ningún tag. */
   readonly untagged = computed(() => { const known = new Set(this.labels().map((t) => t.id)); return this.movements().filter((m) => m.type !== 'transfer' && !tagsOf(m).some((t) => known.has(t))); });
-  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean }; });
+  readonly prefs = computed(() => { this.tick(); return (this.engine?.get(PREFS_ID) ?? {}) as { theme?: string; usage?: boolean; tutorial?: boolean; ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }; });
   /** Falso hasta la primera sincronización de un dispositivo nuevo. */
   readonly ready = computed(() => this.accounts().length > 0);
   /** Cambios que se están escribiendo en el dispositivo: hasta que terminan, cerrar la aplicación los perdería. */
@@ -92,7 +92,7 @@ export class Data {
   seeNotices() { return this.engine!.seeNotices(); }
   get device() { return this.engine?.device ?? ''; }
   setTheme(theme: string) { this.look.set(theme); return this.setPrefs({ theme }); }
-  setPrefs(fields: { theme?: string; usage?: boolean }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
+  setPrefs(fields: { theme?: string; usage?: boolean; ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }) { return this.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields }]); }
   /** No lo cambia la persona a propósito: «Deshacer» no debe traerlo de vuelta. */
   tutorialSeen() { return this.write(() => this.engine!.run([{ do: 'set', entity: 'prefs', id: PREFS_ID, fields: { tutorial: true } }], { track: false })); }
   /** Al cerrar sesión: borra los datos de este dispositivo. */

@@ -1,9 +1,13 @@
-import { inject, Injectable, signal } from '@angular/core';
-import { canShare, linkOf, release, settle, sharedByMe, splitLink, titleOf } from '@shared/src/ogacount.js';
+import { computed, inject, Injectable, signal } from '@angular/core';
+import { Router } from '@angular/router';
+import { today } from '@shared/src/dates.js';
+import { canShare, linkOf, planSync, release, type Remote, settle, sharedByMe, splitLink, titleOf } from '@shared/src/ogacount.js';
 import { tagsOf } from '@shared/src/stats.js';
 import { ApiError, del, get, post } from './api';
 import { Data, Movement } from './data';
 import { Session } from './session';
+import { Toast } from './toast';
+import { Undo } from './undo';
 
 export interface OgaGroup { id: string; name: string; archived: boolean; ready: boolean; }
 export interface OgaMembers { me: string; name: string; archived: boolean; members: { id: string; name: string; weight: number }[]; }
@@ -15,9 +19,15 @@ const parts = <T>(l: T[]) => Array.from({ length: Math.ceil(l.length / CHUNK) },
 /** Ogacount, siempre a través del servidor. Necesita conexión: el resto de la aplicación no depende de esto. */
 @Injectable({ providedIn: 'root' })
 export class Ogacount {
-  private readonly data = inject(Data); private readonly session = inject(Session);
+  private readonly data = inject(Data); private readonly session = inject(Session); private readonly router = inject(Router); private readonly toast = inject(Toast); private readonly undo = inject(Undo);
   /** Con qué nombre se ha entrado allí. `undefined`: aún no se sabe; `null`: sin conectar. */
   readonly name = signal<string | null | undefined>(undefined);
+  /** Cómo se sincroniza. Va con los ajustes de la persona: vale para todos sus dispositivos. Sin `ogaSince`, aún no se ha elegido nada. */
+  readonly since = computed(() => this.data.prefs().ogaSince ?? null); readonly off = computed(() => new Set(this.data.prefs().ogaOff ?? []));
+  readonly account = computed(() => { const l = this.data.accounts().filter((a) => !a.archived); return (l.find((a) => a.id === this.data.prefs().ogaAccount) ?? l[0])?.id ?? ''; });
+  readonly syncing = signal(false);
+  /** Gastos de allí que se borraron aquí: no se traen solos. */
+  readonly hidden = signal(0);
 
   /** Un 409 es siempre lo mismo: falta conectar. */
   private async call<T>(fn: () => Promise<T>) { try { return await fn(); } catch (e) { if (e instanceof ApiError && e.status === 409) this.name.set(null); throw e; } }
@@ -44,6 +54,23 @@ export class Ogacount {
     if (error) throw done.length ? new Error(`Repartidos ${done.length} de ${moves.length}. ${(error as Error).message}`) : error;
     return { count: done.length, mine: done.reduce((a, d) => a + d.share, 0) };
   }
+  /** Deja lo de aquí como está en Ogacount y, si llega algo nuevo, lleva a ponerle tags. `again`: también lo que se borró aquí. */
+  async sync(again = false) {
+    if (this.syncing()) return; if (!this.since()) { await this.router.navigateByUrl('/ogacount'); return; } this.syncing.set(true);
+    const r = await this.toast.try(async () => {
+      const groups: { group: string; expenses: Remote[] }[] = [], lost: string[] = [];
+      for (const g of (await this.groups()).filter((x) => x.ready && !this.off().has(x.id))) try { groups.push({ group: g.id, expenses: (await this.call(() => get<{ expenses: Remote[] }>(`/ogacount/groups/${g.id}/expenses`))).expenses }); }
+        catch (e) { if (e instanceof ApiError && [403, 404, 422].includes(e.status)) lost.push(g.name); else throw e; } // de un grupo del que se ha salido no hay nada que traer; los demás, sí
+      const p = planSync(groups, { user: this.session.user()!.id, movements: this.data.movements(), known: (id) => Boolean(this.data.peek(id)), account: this.account(), since: this.since()!, at: Date.now(), again });
+      if (p.changes.length) await this.data.run(p.changes); return { ...p, lost };
+    }); this.syncing.set(false); if (!r) { if (this.name() === null) await this.router.navigateByUrl('/ogacount'); return; }
+    this.hidden.set(r.hidden); const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : []), text = [...n(r.added, 'gasto nuevo', 'gastos nuevos'), ...n(r.updated, 'actualizado', 'actualizados'), ...n(r.removed, 'borrado', 'borrados')].join(', ');
+    if (r.lost.length) this.toast.show(`No se ha podido leer: ${r.lost.join(', ')}`, true);
+    if (text) this.undo.done(`Ogacount: ${text}`); else if (!r.lost.length) this.toast.show('Ya estaba todo al día con Ogacount'); if (r.added) await this.router.navigateByUrl('/etiquetar');
+  }
+  setSync(x: { ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }) { return this.data.setPrefs(x); }
+  /** Al elegir por primera vez se propone el mes en curso: traer años enteros repetiría lo que ya se apuntó a mano. */
+  readonly suggested = `${today().slice(0, 8)}01`;
   /** Los borra allí y aquí vuelven a ser enteros. */
   async unshare(moves: Movement[]) {
     const groups = new Map<string, Movement[]>(); for (const m of moves.filter((x) => this.mine(x))) { const { group } = splitLink(m.shared); groups.set(group, [...(groups.get(group) ?? []), m]); }

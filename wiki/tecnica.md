@@ -61,6 +61,15 @@ El navegador habla solo con este servidor, que hace de intermediario (`backend/s
 
 El identificador del gasto sale del usuario y del movimiento (`shared/src/ogacount.js`). Si la red se corta a mitad, repetir el envío encuentra el gasto ya creado y no lo duplica. Los movimientos los cambia el dispositivo con el motor de siempre. «Deshacer» no actúa sobre un reparto, porque también cambiaría algo fuera de aquí.
 
+### Sincronizar
+«Sincronizar», en Movimientos y en Ajustes, deja lo de aquí como está en Ogacount (`planSync`). No se hace sola. Trae la parte propia de cada gasto, sin tags y desde la fecha elegida, y después abre «Etiquetar». Los pagos entre personas no se traen: solo saldan cuentas.
+
+- El identificador del movimiento sale del gasto, así que repetirla, o hacerla desde dos dispositivos, no duplica.
+- Lo que salió de aquí se reconoce y no llega dos veces. Si el enlace se perdió porque se cortó la red o se deshizo desde el histórico, se recupera.
+- De lo ya traído solo se sigue el importe. La nota, la fecha y los tags son de aquí.
+- Si un gasto se borra allí, el que se trajo se borra aquí. Si era uno repartido desde aquí, vuelve a contar entero.
+- Lo que se borra aquí no vuelve solo. «Volver a traerlos» lo recupera.
+
 Las pruebas usan un Ogacount simulado (`backend/test/ogacount-falso.js`). Con `OGACOUNT_REAL=<dirección>`, las del servidor corren contra uno de verdad, y así se comprueba que el simulado se le parece.
 
 ## Instalación y uso sin red
