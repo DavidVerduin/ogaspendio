@@ -101,7 +101,7 @@ Cada campo guarda la marca de su último cambio, y por eso el resultado es el mi
 | El navegador borra los datos locales | Se pide almacenamiento persistente. Lo sincronizado se recupera; lo pendiente se pierde, por eso el contador de pendientes está siempre visible |
 
 ## Interfaz
-- **Inicio:** mes actual, saldo, dónut por categorías y dos botones grandes, «−» y «+». Deslizar cambia de mes.
+- **Inicio:** mes actual, dónut por categorías con ingresos, gastos y saldo en el centro, y dos botones grandes, «−» y «+». Deslizar cambia de mes.
 - **Apuntar:** teclado numérico propio con calculadora y rejilla de categorías; tocar la categoría guarda. Fecha de hoy por defecto. Nota, cuenta y otra fecha son opcionales.
 - **Lista:** agrupada por día, con búsqueda. Deslizar para borrar, sin preguntar, porque se puede deshacer.
 - **Ordenador:** resumen y lista a la vez, y atajos de teclado.
@@ -231,6 +231,14 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | T23 | Repartir gastos en Ogacount | Uno o varios a la vez; aquí queda solo mi parte y se puede volver atrás |
 | T24 | Sincronizar con Ogacount | Trae mi parte de lo que pagan otros, sin duplicar |
 | T25 | Importar de Revolut y de ING | Se elige qué entra; dos ficheros que se solapan no duplican |
+| T26 | Inicio: botones iguales, dónut más grueso y resumen en el centro | Tocar una porción enseña su detalle y tocarla otra vez vuelve al general |
+| T27 | Teclado de importes sin operaciones | Tres columnas: cifras, coma y borrar |
+| T28 | Todas las cuentas son una: sin tipo de pago ni traspasos | Ninguna pantalla pregunta por la cuenta y el saldo no cambia |
+| T29 | Calendario propio | Se cambia de mes desplazando y no queda ninguno del navegador |
+| T30 | Rediseño visual | El propietario elige entre varias propuestas y la elegida está en todas las pantallas |
+| T31 | Tutorial sobre la propia aplicación | Cada pantalla ofrece el suyo una vez, sobre los controles de verdad |
+| T32 | Aplicación para Android | Se instala, funciona sin conexión y se actualiza encima |
+| T33 | Abrir con Ogaspendio el fichero del banco | Se revisa, se edita y se importa desde el propio fichero |
 
 Las categorías de las tareas anteriores a T21 son ahora tags: donde este plan dice «categoría», léase «tag».
 
