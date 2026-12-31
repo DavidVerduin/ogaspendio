@@ -20,6 +20,8 @@ export function loadConfig(env = process.env) {
     signupMaxPerHour: int(env.SIGNUP_MAX_PER_HOUR, 20),
     /** Dónde está Ogacount. Lo fija quien administra el servidor: nadie puede hacer que se conecte a otro sitio. */
     ogacountUrl: (env.OGACOUNT_URL || 'http://host.docker.internal:4500').replace(/\/+$/, ''),
+    /** La última versión publicada de la aplicación de Android. La pone el CI al construir la imagen. */
+    apk: int(env.APK_CODE, 0),
     backupsKept: int(env.MIGRATION_BACKUPS, 5),
   };
 }

@@ -8,3 +8,6 @@ shared/reports/
 shared/.stryker-tmp/
 __pycache__/
 .env
+*.keystore
+*.jks
+*.apk

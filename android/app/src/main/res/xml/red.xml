@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- El servidor propio puede no tener cifrado dentro de casa, y aquí no se pueden indicar rangos de direcciones: el límite lo pone la interfaz (shared/src/server.js). -->
+<network-security-config><base-config cleartextTrafficPermitted="true" /></network-security-config>

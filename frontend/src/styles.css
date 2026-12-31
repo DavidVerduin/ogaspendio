@@ -3,6 +3,8 @@
 
 /* Los colores salen de la paleta elegida (core/themes.ts). Estos son los de fábrica, para el primer pintado. */
 :root{--bg:#f2f6f4;--surface:#ffffff;--raised:#e4ece8;--line:#c3d1ca;--text:#15231e;--muted:#4c5f57;--accent:#1f6f5c;--accent-ink:#ffffff;--out:#b3391f;--in:#1a6b3c;--warn:#855400;
+  /* Lo que tapan las barras del sistema. En la aplicación de Android lo dice ella (ScreenPlugin.kt). */
+  --top:var(--safe-area-inset-top,env(safe-area-inset-top,0px));--bottom:var(--safe-area-inset-bottom,env(safe-area-inset-bottom,0px));
   --r:18px;--shadow:0 1px 2px rgb(0 0 0/.06),0 8px 24px rgb(0 0 0/.06);--body:'Figtree Variable',system-ui,sans-serif;--display:'Bricolage Grotesque Variable','Figtree Variable',system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
 html{background:var(--bg);color:var(--text);font:16px/1.45 var(--body);-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}

@@ -15,10 +15,13 @@ const CSP = Object.entries({
   'base-uri': "'self'", 'form-action': "'self'", 'frame-ancestors': "'none'",
 }).map((x) => x.join(' ')).join('; ');
 
-/** Rechaza peticiones que modifican datos lanzadas desde otra web (además de la cookie SameSite=Strict). */
+/**
+ * Rechaza peticiones que modifican datos lanzadas desde otra web (además de la cookie SameSite=Strict).
+ * La aplicación de Android se presenta como https://localhost y nunca lleva cookie: con cookie, es una web haciéndose pasar por ella.
+ */
 export function sameOrigin(req) {
   const o = req.headers.origin;
-  if (!o) return true;
+  if (!o || (o === 'https://localhost' && !req.headers.cookie)) return true;
   try { return new URL(o).host === req.headers.host; } catch { return false; }
 }
 
@@ -42,6 +45,8 @@ export function createApp({ db, config, log = console }) {
   app.use((req, _res, next) => { if (!req.body || typeof req.body !== 'object') req.body = {}; next(); });
 
   app.get('/api/health', (_req, res) => { db.get('SELECT 1'); res.json({ status: 'ok', version: VERSION }); });
+  // Sin cuenta a propósito: quien tiene que actualizar puede no poder entrar. No dice nada que no esté en GitHub.
+  app.get('/api/version', (_req, res) => res.json({ apk: config.apk || null }));
   app.use('/api/auth', auth.router);
   app.use('/api', auth.requireUser);
   app.use('/api/admin', auth.requireAdmin, createAdminRouter({ db, auth }));
