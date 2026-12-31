@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input, OnDestroy, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { progress } from '@shared/src/budget.js';
-import { evaluate, hasOperation, press, toExpr } from '@shared/src/calc.js';
+import { evaluate, press, toExpr } from '@shared/src/calc.js';
 import { format, today } from '@shared/src/dates.js';
 import { euros } from '@shared/src/format.js';
 import { tagsOf } from '@shared/src/stats.js';
@@ -27,7 +27,7 @@ const ACCOUNT = 'ogaspendio.cuenta';
       <h1 class="sr">{{ id() ? 'Modificar' : 'Apuntar' }} {{ names[type()] }}</h1>
       <div class="seg" role="radiogroup" aria-label="Tipo"><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'expense'" (click)="setType('expense')">Gasto</button><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'income'" (click)="setType('income')">Ingreso</button><button type="button" role="radio" [disabled]="locked()" [attr.aria-checked]="type() === 'transfer'" (click)="setType('transfer')"><span class="sr">Transferencia</span><span aria-hidden="true">Traspaso</span></button></div>
       @if (id()) { <button class="btn ghost icon" type="button" (click)="remove()" aria-label="Borrar"><ui-icon name="trash"/></button> } @else { <span class="btn icon ghost" aria-hidden="true"></span> }</header>
-    <section class="left"><output class="amount num" [class.empty]="!expr()" [class.ask]="ask()" aria-live="polite" aria-label="Importe"><span>{{ expr() || '0' }}@if (!op()) { <small>€</small> }</span>@if (op()) { <small>= {{ cents() === null ? 'no válido' : euros(cents()!) }}</small> }</output>
+    <section class="left"><output class="amount num" [class.empty]="!expr()" [class.ask]="ask()" aria-live="polite" aria-label="Importe"><span>{{ expr() || '0' }}<small>€</small></span></output>
       <div class="opts"><label><span class="sr">Fecha</span><input type="date" [value]="date()" (change)="setDate($any($event.target).value)" aria-label="Fecha"></label>
         <label><span class="sr">Cuenta</span><select [class.full]="type() === 'transfer'" (change)="account.set($any($event.target).value); usage.field('cuenta')" [attr.aria-label]="type() === 'transfer' ? 'Desde la cuenta' : 'Cuenta'">@for (a of accounts(); track a.id) { <option [value]="a.id" [selected]="a.id === account()">{{ a.name }}</option> }</select></label>
         <div class="note"><input [value]="note()" (input)="note.set($any($event.target).value)" (change)="noted()" maxlength="300" placeholder="Añadir nota" aria-label="Nota" enterkeyhint="done" (keydown.enter)="$any($event.target).blur()">@if (id() && type() === 'expense' && !locked()) { <button class="btn" type="button" (click)="share()"><ui-icon name="users"/>Repartir</button> }</div></div></section>
@@ -48,7 +48,7 @@ export class EntryPage implements OnInit, OnDestroy {
   readonly data = inject(Data); private readonly router = inject(Router); private readonly location = inject(Location); private readonly toast = inject(Toast); private readonly undo = inject(Undo); readonly usage = inject(Usage); private readonly oga = inject(Ogacount);
   readonly id = input<string>(); readonly kind = input<string>();
   readonly type = signal<Movement['type']>('expense'); readonly expr = signal(''); readonly tags = signal<string[]>([]); readonly many = signal(false); readonly account = signal(''); readonly date = signal(today()); readonly note = signal(''); readonly to = signal<string | null>(null); readonly names = { expense: 'gasto', income: 'ingreso', transfer: 'transferencia' }; readonly ask = signal(false);
-  readonly cents = computed(() => evaluate(this.expr())); readonly op = computed(() => hasOperation(this.expr())); readonly euros = euros;
+  readonly cents = computed(() => evaluate(this.expr())); readonly euros = euros;
   readonly choices = computed(() => this.data.tags().filter((c) => c.kind === this.type() && (!c.archived || this.tags().includes(c.id))));
   readonly accounts = computed(() => this.data.accounts().filter((a) => !a.archived || a.id === this.account()));
   readonly targets = computed(() => this.data.accounts().filter((a) => a.id !== this.account() && (!a.archived || a.id === this.to())));
@@ -73,7 +73,7 @@ export class EntryPage implements OnInit, OnDestroy {
   setType(t: Movement['type']) { if (t !== this.type()) { this.type.set(t); this.usage.type(t); this.tags.set([]); this.to.set(null); } }
   setDate(v: string) { if (v) { this.date.set(v); this.usage.field('fecha'); } }
   /** Al modificar, la primera cifra sustituye al importe que había, como en una calculadora. */
-  key(k: string) { this.usage.tap(/^[\d,]$/.test(k) ? 'cifra' : k === 'borrar' || k === 'vaciar' ? 'borrar' : 'calculo'); this.expr.update((e) => press(this.fresh && /^[\d,]$/.test(k) ? '' : e, k)); this.fresh = false; }
+  key(k: string) { this.usage.tap(/^[\d,]$/.test(k) ? 'cifra' : 'borrar'); this.expr.update((e) => press(this.fresh && /^[\d,]$/.test(k) ? '' : e, k)); this.fresh = false; }
   pick(id: string) {
     this.noted();
     if (this.many()) { const l = this.tags(); this.tags.set(flip(l, id)); if (l.length) this.usage.tap('categoria'); else this.usage.field('categoria'); return; }
@@ -100,7 +100,7 @@ export class EntryPage implements OnInit, OnDestroy {
   }
   async save() {
     const ok = await this.store(); if (!ok) return;
-    const amount = this.cents()!, move = this.type() === 'transfer', what = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' }[this.type()];
+    const amount = this.cents(), move = this.type() === 'transfer', what = { expense: 'Gasto', income: 'Ingreso', transfer: 'Transferencia' }[this.type()];
     localStorage.setItem(ACCOUNT, this.account()); this.usage.end('saved', ok.id, ok.group);
     if (ok.saved) this.undo.done(`${what} de ${euros(amount)} ${move ? 'guardada' : 'guardado'}${this.date() === today() ? '' : ` · ${format(this.date(), { day: 'numeric', month: 'short' })}`}${this.warn()}`);
     this.leave();

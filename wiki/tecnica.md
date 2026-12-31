@@ -25,7 +25,7 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 - **Comprobación:** tres dispositivos con cortes, respuestas perdidas y envíos repetidos al azar contra el servidor real.
 
 ## Apuntar
-Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.
+Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado solo tiene cifras, coma y borrar, y también escucha el del ordenador. Un test cuenta los toques para que sigan siendo tres.
 
 ## Tutorial
 Tres pasos en una ventana sobre el inicio (`ui/tutorial.ts`), solo si la cuenta no tiene movimientos. Que ya se ha visto se guarda como preferencia de la cuenta y se sincroniza, así que no se repite en otro dispositivo. Es una operación como las demás, pero «Deshacer» no la tiene en cuenta.
