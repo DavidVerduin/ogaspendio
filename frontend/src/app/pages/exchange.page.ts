@@ -18,6 +18,7 @@ import { Topbar } from '../ui/topbar';
     <section class="panel"><h2>Importar</h2><p class="muted">En Monefy: menú, «Exportar a archivo». Elige aquí el fichero CSV. También vale uno exportado desde esta aplicación. Los de Revolut e ING van en <a routerLink="/banco">Importar del banco</a>.</p>
       <label class="btn file" [class.primary]="!text()"><ui-icon name="exchange"/>{{ text() ? 'Elegir otro fichero' : 'Elegir fichero CSV' }}<input class="sr" type="file" accept=".csv,text/csv,text/plain" (change)="read($any($event.target))"></label>
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
+      @if (text() && !data.ready()) { <p role="status">{{ data.state() === 'ok' || data.state() === 'busy' ? 'Preparando tus movimientos, para no repetir ninguno…' : 'La primera vez hace falta conexión, para no repetir lo que ya tengas apuntado.' }}</p> }
       @if (plan(); as p) { <div class="plan" role="status"><p><b>{{ p.count }} {{ p.count === 1 ? 'movimiento nuevo' : 'movimientos nuevos' }}</b>@if (p.from) {, del {{ day(p.from) }} al {{ day(p.to) }} }</p>
           <dl><div><dt>Gastos</dt><dd>{{ euros(p.expense) }}</dd></div><div><dt>Ingresos</dt><dd>{{ euros(p.income) }}</dd></div></dl>
           @if (p.newTags; as n) { <p class="small">{{ n === 1 ? 'Se creará 1 tag.' : 'Se crearán ' + n + ' tags.' }}</p> } @if (p.transfers; as n) { <p class="small">{{ n === 1 ? '1 traspaso entre cuentas no entra: no cambia' : n + ' traspasos entre cuentas no entran: no cambian' }} cuánto tienes.</p> } @if (p.already) { <p class="small">{{ p.already }} ya {{ p.already === 1 ? 'estaba importado' : 'estaban importados' }}: no se {{ p.already === 1 ? 'repite' : 'repiten' }}.</p> }
@@ -32,7 +33,7 @@ export class ExchangePage {
   readonly data = inject(Data); private readonly toast = inject(Toast); private readonly undo = inject(Undo); private readonly router = inject(Router); readonly euros = euros;
   readonly text = signal(''); readonly dayFirst = signal(true); readonly busy = signal(false);
   private readonly result = computed(() => {
-    if (!this.text()) return { plan: null, error: '' };
+    if (!this.text() || !this.data.ready()) return { plan: null, error: '' };
     try {
       const plan = planImport(this.text(), { tags: this.data.tags(), account: this.data.account(), opening: this.data.initial(), dayFirst: this.dayFirst(), state: (id) => (this.data.get(id) ? 'alive' : this.data.peek(id) ? 'deleted' : null) });
       return plan.changes.length > MAX_GROUP ? { plan: null, error: `Son demasiados movimientos para una sola vez (máximo ${MAX_GROUP}). Divide el fichero.` } : { plan, error: '' };

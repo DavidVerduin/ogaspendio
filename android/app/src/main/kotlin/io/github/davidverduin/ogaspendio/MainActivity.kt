@@ -10,7 +10,12 @@ class MainActivity : BridgeActivity() {
     /** Lo pone `ScreenPlugin` cuando la interfaz ya se ve. */
     var painted = false
 
+    /** Falso si Android había cerrado la aplicación por su cuenta y se está volviendo a ella: lo que se abrió entonces ya se atendió. */
+    var fresh = true
+        private set
+
     override fun onCreate(savedInstanceState: Bundle?) {
+        fresh = savedInstanceState == null
         // La pantalla de arranque se queda hasta que hay algo que enseñar: sin esto, entre medias se ve la pantalla vacía.
         val start = SystemClock.uptimeMillis()
         installSplashScreen().setKeepOnScreenCondition { !painted && SystemClock.uptimeMillis() - start < 5000 }

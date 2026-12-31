@@ -7,6 +7,9 @@
 
 Desde entonces se abre y se usa sin conexión, aunque el servidor no tenga https. Lo que apuntes fuera de casa se envía al volver a llegar al servidor.
 
+## Importar del banco
+En la aplicación del banco, saca el extracto en CSV o en Excel y, cuando Android pregunte con qué abrirlo, elige Ogaspendio. También vale compartirlo. Verás la lista antes de que entre nada: puedes corregir cada movimiento o quitarlo.
+
 ## Actualizar
 La aplicación avisa cuando hay una versión nueva. Se descarga, se abre y se instala encima: conserva los datos y la cuenta. Con «Ahora no» deja de avisar hasta la siguiente.
 

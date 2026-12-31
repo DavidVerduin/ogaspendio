@@ -10,6 +10,7 @@ import { plain } from './search.js';
 /** @typedef {import('./stats.js').Move & { id: string, whole?: number | null }} Mine */
 /** @typedef {'' | 'repetido' | 'propio' | 'borrado'} Doubt por qué se propone sin marcar: parece ya apuntado, es dinero que va de una cuenta propia a otra, o se importó y se borró */
 /** @typedef {{ id: string, date: string, type: 'expense' | 'income', amount: number, note: string, doubt: Doubt, back: boolean }} Item `back`: se importó y se borró; al elegirlo se recupera */
+/** @typedef {Partial<Pick<Item, 'date' | 'type' | 'amount' | 'note'> & { tags: string[] }>} Edit lo que la persona ha corregido antes de importar */
 
 /** Nombres de cada columna, por orden de preferencia: la compra se apunta el día en que se hizo. */
 const COLUMNS = {
@@ -67,5 +68,8 @@ function match(items, movements) {
   const pairs = items.flatMap((item) => (by.get(`${item.type}|${item.amount}`) ?? []).map((m) => ({ item, m, gap: Math.abs(daysBetween(item.date, m.date)) })).filter((x) => x.gap <= NEAR)), used = new Set();
   for (const { item, m } of pairs.sort((a, b) => a.gap - b.gap)) if (!used.has(item) && !used.has(m)) { used.add(item).add(m); item.doubt = 'repetido'; }
 }
-/** Movimientos nuevos, sin tags; lo que se recupera vuelve como estaba. El más antiguo primero, para que el orden dentro del día sea el del banco. @param {Item[]} items @param {string} account @param {number} at @returns {import('../client/engine.js').Change[]} */
-export const bankChanges = (items, account, at) => [...items].reverse().map(({ id, doubt: _, back, ...x }, i) => (back ? { do: 'set', entity: 'movement', id, fields: { account } } : { do: 'create', entity: 'movement', id, fields: { ...x, at: at + i, tags: [], account, toAccount: null } }));
+/**
+ * Movimientos nuevos, sin tags salvo que se les hayan puesto; lo que se recupera vuelve como estaba, con lo corregido. El identificador es siempre el del fichero: lo corregido tampoco se duplica al repetirlo.
+ * El más antiguo primero, para que el orden dentro del día sea el del banco. @param {(Item & { edit?: Edit })[]} items @param {string} account @param {number} at @returns {import('../client/engine.js').Change[]}
+ */
+export const bankChanges = (items, account, at) => [...items].reverse().map(({ id, doubt: _, back, edit, ...x }, i) => (back ? { do: 'set', entity: 'movement', id, fields: { ...edit, account } } : { do: 'create', entity: 'movement', id, fields: { ...x, at: at + i, tags: [], ...edit, account, toAccount: null } }));

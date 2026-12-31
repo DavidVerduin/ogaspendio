@@ -88,7 +88,8 @@ export async function touch(text) {
   const at = await until(`se lee «${text}»`, () => screen().find((n) => n.from !== APP && (typeof text === 'string' ? n.text.toLowerCase() === text.toLowerCase() : text.test(n.text))));
   sh(`input tap ${at.x} ${at.y}`); await sleep(400);
 }
-export const home = () => { sh('input keyevent KEYCODE_HOME'); return sleep(500); };
+/** Con pausa: si se vuelve enseguida, el móvil emulado se atasca dibujando, con cualquier aplicación, y Android la cierra. */
+export const home = () => { sh('input keyevent KEYCODE_HOME'); return sleep(1500); };
 export async function unlock() {
   sh('input keyevent KEYCODE_WAKEUP'); // apagada y sin bloqueo también vale para Android, pero no contesta a los toques
   await until('el móvil está desbloqueado', () => { if (!/mIsShowing=true/.test(sh('dumpsys window policy'))) return true; sh('wm dismiss-keyguard'); return false; }, 30_000, 700); await sleep(300);

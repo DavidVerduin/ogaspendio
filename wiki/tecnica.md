@@ -96,6 +96,9 @@ Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, 
 - **Lectura** (`shared/src/sheet.js`). Reconoce el formato por el contenido: `.xlsx`, `.xls` antiguo, tabla HTML con nombre de Excel o CSV. Sin dependencias: abre el ZIP con `DecompressionStream` y el `.xls` siguiendo su formato binario. Los ficheros de prueba los han escrito otras bibliotecas, con datos inventados.
 - **Reconocimiento** (`shared/src/bank.js`). Busca la fila de cabecera, en español o en inglés. No entra lo pendiente, lo anulado ni lo que está en otra moneda, y se dice cuántos son. La comisión se suma al gasto.
 - **Sin duplicar.** El identificador sale de fecha, hora (o saldo, si no hay hora), importe y texto, así que es el mismo venga de Excel o de CSV. Dos pagos idénticos se numeran.
+- **Corregir antes.** De cada movimiento se puede cambiar el importe, la fecha, la nota, el tipo y los tags, o quitarlo de la lista. Entra con el identificador del fichero, así que lo corregido tampoco se duplica al repetirlo.
+- **Desde el banco.** En Android, Ogaspendio sale al abrir o compartir un CSV o un Excel. `FilesPlugin.kt` lee el fichero una sola vez y se lo pasa a la interfaz; si no se ha entrado aún, espera (`core/incoming.ts`).
+- **Dispositivo nuevo.** La lista espera a la primera sincronización: sin los datos no sabría qué está repetido.
 - **Sin marcar.** Lo que parece ya apuntado (mismo importe, hasta tres días de diferencia; cada movimiento tapa una sola fila), los traspasos entre cuentas propias y lo que se importó y se borró.
 - **Deshacer.** Si de un fichero no queda nada, se entiende que se deshizo la importación y se propone como la primera vez. Lo recuperado vuelve como estaba.
 
