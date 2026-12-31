@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { budgetId, progress } from '@shared/src/budget.js';
-import { centsOf, decimalOf } from '@shared/src/exchange.js';
+import { centsOf } from '@shared/src/exchange.js';
 import { euros } from '@shared/src/format.js';
 import { MAX_AMOUNT } from '@shared/src/schema.js';
 import { Category, Data } from '../core/data';
@@ -29,7 +29,7 @@ export class BudgetsPage {
   readonly total = computed(() => { const l = this.list().flatMap((x) => x.b ?? []); return l.length ? { spent: l.reduce((a, b) => a + b.spent, 0), limit: l.reduce((a, b) => a + b.limit, 0) } : null; });
   toggle(c: Category, limit?: number) { if (this.open() === c.id) { this.open.set(null); return; } this.text.set(limit ? `${Math.floor(limit / 100)},${String(limit % 100).padStart(2, '0')}` : ''); this.open.set(c.id); }
   async save(c: Category) {
-    const t = this.text().trim(), amount = t ? centsOf(t, decimalOf([t])) : null; if (!amount || amount < 0 || amount > MAX_AMOUNT) { this.toast.show('El límite no es un importe válido', true); return; }
+    const t = this.text().trim(), amount = t ? centsOf(t) : null; if (!amount || amount < 0 || amount > MAX_AMOUNT) { this.toast.show('El límite no es un importe válido', true); return; }
     if (await this.toast.try(async () => { await this.data.run([{ do: 'set', entity: 'budget', id: budgetId(c.id), fields: { category: c.id, amount } }]); return true; })) { this.open.set(null); this.undo.done(`Límite de ${c.name}: ${euros(amount)} al mes`); }
   }
   async remove(c: Category) { if (await this.toast.try(async () => { await this.data.run([{ do: 'delete', id: budgetId(c.id) }]); return true; })) { this.open.set(null); this.undo.done(`${c.name} ya no tiene límite`); } }
