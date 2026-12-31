@@ -11,17 +11,33 @@ const LIST = [
 
 test('totales por periodo, que cuadran al céntimo con la lista', async ({ browser }, info) => {
   const { page, api, errors } = await newUser(browser, info); await page.clock.setFixedTime(NOW); await seed(api, LIST); await page.goto('/'); await expect(page.getByRole('heading', { name: 'Diciembre', exact: true })).toBeVisible();
-  await expect(dd(page, 'Ingresos')).toHaveText('1.250,00 €'); await expect(dd(page, 'Gastos')).toHaveText('776,68 €'); await expect(page.locator('ui-donut b')).toHaveText('+473,32 €'); await expect(dd(page, 'Saldo hoy')).toHaveText('1.409,32 €'); // sin contar lo del día 25
+  await expect(dd(page, 'Ingresos')).toHaveText('+1.250,00 €'); await expect(dd(page, 'Gastos')).toHaveText('−776,68 €'); await expect(dd(page, 'Saldo')).toHaveText('473,32 €');
   const rows = await page.locator('move-row b.num').allTextContents(); expect(rows).toHaveLength(10); expect(rows.reduce((a, x) => a + cents(x), 0)).toBe(47_332); expect((await page.locator('.cats li a > b').allTextContents()).reduce((a, x) => a + cents(x), 0)).toBe(77_668); expect((await page.locator('.cats li small').allTextContents()).reduce((a, x) => a + parseInt(x), 0)).toBe(100);
   await page.evaluate(() => scrollTo(0, 0)); await shot(page, info, '07-inicio');
   const check = async (kind: string, name: string, out: string) => { await page.getByRole('radio', { name: kind }).click(); await expect(page.locator('period-bar h2')).toHaveText(name); await expect(dd(page, 'Gastos')).toHaveText(out); };
-  await check('Día', 'Hoy', '53,32 €'); await check('Semana', '14 – 20 dic', '180,81 €'); await check('Año', '2026', '846,68 €'); await page.reload(); await expect(page.locator('period-bar h2')).toHaveText('2026'); await page.getByRole('button', { name: 'Periodo anterior' }).click(); await expect(dd(page, 'Ingresos')).toHaveText('1.000,00 €'); await page.getByRole('button', { name: 'Volver a hoy' }).click(); await expect(page.locator('period-bar h2')).toHaveText('2026');
-  await check('Mes', 'Diciembre', '776,68 €'); await page.getByRole('button', { name: 'Periodo siguiente' }).click(); await expect(page.locator('period-bar h2')).toHaveText('Enero de 2027'); await expect(page.getByText('Nada apuntado en este periodo')).toBeVisible(); await shot(page, info, '07-vacio'); expect(errors).toEqual([]);
+  await check('Día', 'Hoy', '−53,32 €'); await check('Semana', '14 – 20 dic', '−180,81 €'); await check('Año', '2026', '−846,68 €'); await page.reload(); await expect(page.locator('period-bar h2')).toHaveText('2026'); await page.getByRole('button', { name: 'Periodo anterior' }).click(); await expect(dd(page, 'Ingresos')).toHaveText('+1.000,00 €'); await page.getByRole('button', { name: 'Volver a hoy' }).click(); await expect(page.locator('period-bar h2')).toHaveText('2026');
+  await check('Mes', 'Diciembre', '−776,68 €'); await page.getByRole('button', { name: 'Periodo siguiente' }).click(); await expect(page.locator('period-bar h2')).toHaveText('Enero de 2027'); await expect(page.getByText('Nada apuntado en este periodo')).toBeVisible(); await shot(page, info, '07-vacio'); expect(errors).toEqual([]);
 });
 
-test('señalar una porción enseña su tag, y lo pequeño se junta', async ({ browser }, info) => {
-  const { page, api } = await newUser(browser, info); await page.clock.setFixedTime(NOW); await seed(api, LIST); await page.goto('/'); await expect(page.locator('.arc')).toHaveCount(7); await page.locator('.arc').first().dispatchEvent('click'); await expect(page.locator('ui-donut')).toContainText('Casa'); await expect(page.locator('ui-donut')).toContainText('540,37 €');
-  await page.locator('.arc').last().dispatchEvent('click'); await expect(page.locator('ui-donut')).toContainText('Otros 2');
+test('una porción enseña su tag; otra vez, o fuera, vuelve al general', async ({ browser }, info) => {
+  const { page, api, errors } = await newUser(browser, info); await page.clock.setFixedTime(NOW); await seed(api, LIST); await page.goto('/'); const donut = page.locator('ui-donut'), arc = page.locator('.arc'), touch = Boolean(info.project.use.hasTouch); await expect(arc).toHaveCount(7);
+  /** Un punto del trazo de esa porción, donde caería el dedo. */
+  const spot = (i: number) => arc.nth(i).evaluate((c: SVGCircleElement) => { const [d] = c.getAttribute('stroke-dasharray')!.split(' ').map(Number), p = c.getPointAtLength(d / 2 - Number(c.getAttribute('stroke-dashoffset'))).matrixTransform(c.getScreenCTM()!); return { x: p.x, y: p.y }; });
+  const tap = async (p: { x: number; y: number }) => { if (touch) await page.touchscreen.tap(p.x, p.y); else await page.mouse.click(p.x, p.y); };
+  const general = () => expect(dd(page, 'Saldo')).toHaveText('473,32 €');
+  await page.evaluate(() => scrollTo(0, 0)); await general(); await tap(await spot(0)); await expect(donut).toContainText('Casa'); await expect(donut).toContainText('540,37 €'); await shot(page, info, '26-detalle'); await tap(await spot(0)); await general();
+  await tap(await spot(0)); await tap(await spot(6)); await expect(donut).toContainText('Otros 2'); const b = (await donut.boundingBox())!; await tap({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); if (!touch) await page.mouse.move(2, 2); await general();
+  if (!touch) { const p = await spot(1); await page.mouse.move(p.x, p.y); await expect(donut).toContainText('Supermercado'); await page.mouse.move(2, 2); await general(); await page.locator('.cats a').first().focus(); await expect(donut).toContainText('Casa'); await page.locator('.cats a').first().blur(); await general(); }
+  expect(errors).toEqual([]);
+});
+
+test('los dos botones miden lo mismo, y el centro cabe en el dónut hasta con cifras enormes y en un móvil pequeño', async ({ browser }, info) => {
+  const { page, api } = await newUser(browser, info); await page.clock.setFixedTime(NOW); await seed(api, [{ amount: 1_234_567_890, date: '2026-12-01', type: 'income' }, { amount: 9_999_999_999, date: '2026-12-02', tags: ['cat-casa'] }]); await page.goto('/'); await expect(dd(page, 'Gastos')).toHaveText('−99.999.999,99 €');
+  /** Cuánto se sale del hueco del dónut la esquina más lejana de lo escrito, en píxeles. */
+  const out = () => page.locator('ui-donut').evaluate((d) => { const s = d.querySelector('svg')!.getBoundingClientRect(), t = d.querySelector('.track')!, r = ((Number(t.getAttribute('r')) - parseFloat(getComputedStyle(t).strokeWidth) / 2) / 100) * s.width, x = s.x + s.width / 2, y = s.y + s.height / 2; return Math.max(...[...d.querySelectorAll('.mid dd, .mid b, .mid small')].flatMap((e) => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return q.width ? [q.left, q.right].flatMap((a) => [q.top, q.bottom].map((b) => Math.hypot(a - x, b - y) - r)) : []; })); });
+  const widths = () => page.locator('ui-actions a').evaluateAll((l) => l.map((a) => Math.round(a.getBoundingClientRect().width)));
+  for (const size of [info.project.use.viewport!, { width: 320, height: 568 }]) { await page.setViewportSize(size); expect(await out(), `${size.width}`).toBeLessThanOrEqual(0); const [a, b] = await widths(); expect(a).toBe(b); }
+  await shot(page, info, '26-enorme'); expect(await page.locator('.track').evaluate((t) => parseFloat(getComputedStyle(t).strokeWidth))).toBeGreaterThan(12);
 });
 
 test('deslizar cambia de mes; en vertical, no', async ({ browser }, info) => {

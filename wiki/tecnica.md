@@ -39,7 +39,7 @@ Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles 
 - **Se puede desactivar** en «Mi cuenta». El detalle se borra a los 180 días y quedan totales por día, sin usuario.
 
 ## Resumen
-Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. «Saldo hoy» no cuenta lo apuntado con fecha futura.
+Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. El centro del dónut enseña ingresos, gastos y lo que queda en el periodo; la letra se encoge para que quepan, y una prueba mide que ninguna esquina pise el dibujo. Tocar una porción enseña su tag, y tocarla otra vez o tocar fuera vuelve al general. Con ratón basta con señalar.
 
 ## Tags
 Cada movimiento lleva los tags que se quieran (`movement.tags`, en orden: el primero da el icono y el color). Un movimiento con varios cuenta entero en cada uno al filtrar, en los presupuestos y en las estadísticas; los totales se calculan de los movimientos, así que no lo cuentan dos veces.
