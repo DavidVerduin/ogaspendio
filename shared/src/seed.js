@@ -4,6 +4,7 @@ import { createOp } from './ops.js';
 import { PREFS_ID } from './schema.js';
 
 export const SERVER_DEVICE = 'servidor0';
+/** La única que se usa: la aplicación no distingue cuentas. */
 export const DEFAULT_ACCOUNT = 'cuenta-efectivo';
 const EXPENSE = [
   ['supermercado', 'Supermercado', 'shopping-cart', '#2e9e6b'], ['restaurantes', 'Restaurantes', 'utensils', '#e8703a'], ['casa', 'Casa', 'house', '#4a7fd6'],
@@ -21,7 +22,6 @@ export function seedOps(ms, newId) {
   return [
     op('prefs', PREFS_ID, { theme: 'auto' }),
     op('account', DEFAULT_ACCOUNT, { name: 'Efectivo', icon: 'wallet', color: '#2e9e6b', initial: 0, order: 0, archived: false }),
-    op('account', 'cuenta-tarjeta', { name: 'Tarjeta', icon: 'credit-card', color: '#4a7fd6', initial: 0, order: 1, archived: false }),
     ...tags(EXPENSE, 'expense'), ...tags(INCOME, 'income'),
   ];
 }

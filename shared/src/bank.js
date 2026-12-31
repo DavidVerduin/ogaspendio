@@ -62,10 +62,10 @@ export function planBank(sheets, { movements, state: stateOf }) {
  */
 function match(items, movements) {
   /** @type {Map<string, Mine[]>} */
-  const by = new Map(); for (const m of movements) for (const t of m.type === 'transfer' ? ['expense', 'income'] : [m.type]) { const k = `${t}|${m.whole ?? m.amount}`; by.set(k, [...(by.get(k) ?? []), m]); }
+  const by = new Map(); for (const m of movements) { const k = `${m.type}|${m.whole ?? m.amount}`; by.set(k, [...(by.get(k) ?? []), m]); }
   /** @type {{ item: Item, m: Mine, gap: number }[]} */
   const pairs = items.flatMap((item) => (by.get(`${item.type}|${item.amount}`) ?? []).map((m) => ({ item, m, gap: Math.abs(daysBetween(item.date, m.date)) })).filter((x) => x.gap <= NEAR)), used = new Set();
   for (const { item, m } of pairs.sort((a, b) => a.gap - b.gap)) if (!used.has(item) && !used.has(m)) { used.add(item).add(m); item.doubt = 'repetido'; }
 }
-/** Movimientos nuevos, sin tags; lo que se recupera vuelve como estaba, en la cuenta elegida. El más antiguo primero, para que el orden dentro del día sea el del banco. @param {Item[]} items @param {string} account @param {number} at @returns {import('../client/engine.js').Change[]} */
+/** Movimientos nuevos, sin tags; lo que se recupera vuelve como estaba. El más antiguo primero, para que el orden dentro del día sea el del banco. @param {Item[]} items @param {string} account @param {number} at @returns {import('../client/engine.js').Change[]} */
 export const bankChanges = (items, account, at) => [...items].reverse().map(({ id, doubt: _, back, ...x }, i) => (back ? { do: 'set', entity: 'movement', id, fields: { account } } : { do: 'create', entity: 'movement', id, fields: { ...x, at: at + i, tags: [], account, toAccount: null } }));

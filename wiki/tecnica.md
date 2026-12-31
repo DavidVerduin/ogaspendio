@@ -25,7 +25,7 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 - **Comprobación:** tres dispositivos con cortes, respuestas perdidas y envíos repetidos al azar contra el servidor real.
 
 ## Apuntar
-Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado solo tiene cifras, coma y borrar, y también escucha el del ordenador. Un test cuenta los toques para que sigan siendo tres.
+Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la nota es opcional. El teclado solo tiene cifras, coma y borrar, y también escucha el del ordenador. Un test cuenta los toques para que sigan siendo tres.
 
 ## Tutorial
 Tres pasos en una ventana sobre el inicio (`ui/tutorial.ts`), solo si la cuenta no tiene movimientos. Que ya se ha visto se guarda como preferencia de la cuenta y se sincroniza, así que no se repite en otro dispositivo. Es una operación como las demás, pero «Deshacer» no la tiene en cuenta.
@@ -47,7 +47,7 @@ Cada movimiento lleva los tags que se quieran (`movement.tags`, en orden: el pri
 Hasta la versión 2 del formato había una sola categoría. El paso está en `shared/src/upgrade.js` y lo usan los dos lados: el servidor en su migración `005` (con copia previa) y el dispositivo al abrir su base, también con lo que tenía por enviar. Convierte el histórico entero, así que lo antiguo se sigue leyendo y deshaciendo. Un test comprueba que convertir y aplicar da lo mismo que aplicar y convertir. El servidor no habla con un dispositivo de otra versión (error 426): le pide que se actualice, y mientras tanto lo suyo espera en su cola.
 
 ## Lista y tags
-La búsqueda mira nota, tags, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Un tag con movimientos se archiva: deja de salir al apuntar y sus movimientos lo conservan.
+La búsqueda mira nota, tags e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Un tag con movimientos se archiva: deja de salir al apuntar y sus movimientos lo conservan.
 
 ## Etiquetar varios a la vez
 En Movimientos, «Seleccionar» convierte las líneas en casillas. Las acciones solo tocan lo elegido que está a la vista: al buscar o cambiar de mes, lo que deja de verse deja de contar. En la ventana de tags solo cambia lo que se toca; el resto de los tags de cada movimiento se conserva.
@@ -79,7 +79,7 @@ Al abrirla por https, el navegador guarda la aplicación entera y desde entonces
 Se lee y se deshace por grupos: una importación de mil movimientos es una sola línea. Junta lo del servidor con lo del dispositivo y dice desde dónde se hizo cada cambio. Si se deshace algo que otro cambió después, se enseñan los dos valores y se pregunta.
 
 ## Importar y exportar
-Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Un separador seguido de tres cifras es de millares: Monefy usa el mismo signo para las dos cosas. Antes de aplicar nada enseña cuántos movimientos, tags y cuentas creará. En el CSV propio, varios tags van separados por una barra vertical. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
+Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Un separador seguido de tres cifras es de millares: Monefy usa el mismo signo para las dos cosas. Antes de aplicar nada enseña cuántos movimientos y tags creará. Si el fichero tiene varias cuentas, se juntan en una; los traspasos entre ellas se cuentan y no entran, porque no cambian el total. En el CSV propio, varios tags van separados por una barra vertical. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
 
 ### Del banco
 «Importar del banco» (`/banco`) lee los ficheros de Revolut y de ING, y cualquiera con columnas de fecha, descripción e importe. Todo ocurre en el dispositivo: al servidor solo llega lo que se elige.
@@ -87,12 +87,14 @@ Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, 
 - **Reconocimiento** (`shared/src/bank.js`). Busca la fila de cabecera, en español o en inglés. No entra lo pendiente, lo anulado ni lo que está en otra moneda, y se dice cuántos son. La comisión se suma al gasto.
 - **Sin duplicar.** El identificador sale de fecha, hora (o saldo, si no hay hora), importe y texto, así que es el mismo venga de Excel o de CSV. Dos pagos idénticos se numeran.
 - **Sin marcar.** Lo que parece ya apuntado (mismo importe, hasta tres días de diferencia; cada movimiento tapa una sola fila), los traspasos entre cuentas propias y lo que se importó y se borró.
-- **Deshacer.** Si de un fichero no queda nada, se entiende que se deshizo la importación y se propone como la primera vez. Lo recuperado vuelve como estaba, en la cuenta elegida.
+- **Deshacer.** Si de un fichero no queda nada, se entiende que se deshizo la importación y se propone como la primera vez. Lo recuperado vuelve como estaba.
 
 ![Lista antes de importar](capturas/T25-banco.png)
 
-## Cuentas y transferencias
-Una transferencia es un solo movimiento con origen y destino: no cuenta como gasto ni como ingreso y el saldo total no cambia. El saldo de cada cuenta se calcula a partir de su saldo inicial y sus movimientos.
+## Una sola cuenta
+Todo el dinero es una sola cuenta: no se pregunta con qué se paga ni se apuntan traspasos. «Saldo hoy», en Estadísticas, es todo lo ingresado menos todo lo gastado, sin contar lo apuntado con fecha futura.
+
+Por dentro, cada movimiento conserva su campo `account`, siempre con el mismo valor (`DEFAULT_ACCOUNT`). Así no hace falta convertir nada: los movimientos de cuando había varias cuentas se leen y se deshacen igual, y al modificarlos conservan la suya. Los traspasos antiguos siguen guardados, pero `core/data.ts` no los enseña.
 
 ## Recurrentes
 Una regla (`rule`) dice qué se repite y cuándo. Tras cada intento de sincronizar, el dispositivo crea los movimientos que ya tocan (`shared/src/repeat.js`).

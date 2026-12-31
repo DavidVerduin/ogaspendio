@@ -24,7 +24,6 @@ export class Ogacount {
   readonly name = signal<string | null | undefined>(undefined);
   /** Cómo se sincroniza. Va con los ajustes de la persona: vale para todos sus dispositivos. Sin `ogaSince`, aún no se ha elegido nada. */
   readonly since = computed(() => this.data.prefs().ogaSince ?? null); readonly off = computed(() => new Set(this.data.prefs().ogaOff ?? []));
-  readonly account = computed(() => { const l = this.data.accounts().filter((a) => !a.archived); return (l.find((a) => a.id === this.data.prefs().ogaAccount) ?? l[0])?.id ?? ''; });
   readonly syncing = signal(false);
   /** Gastos de allí que se borraron aquí: no se traen solos. */
   readonly hidden = signal(0);
@@ -61,14 +60,14 @@ export class Ogacount {
       const groups: { group: string; expenses: Remote[] }[] = [], lost: string[] = [];
       for (const g of (await this.groups()).filter((x) => x.ready && !this.off().has(x.id))) try { groups.push({ group: g.id, expenses: (await this.call(() => get<{ expenses: Remote[] }>(`/ogacount/groups/${g.id}/expenses`))).expenses }); }
         catch (e) { if (e instanceof ApiError && [403, 404, 422].includes(e.status)) lost.push(g.name); else throw e; } // de un grupo del que se ha salido no hay nada que traer; los demás, sí
-      const p = planSync(groups, { user: this.session.user()!.id, movements: this.data.movements(), known: (id) => Boolean(this.data.peek(id)), account: this.account(), since: this.since()!, at: Date.now(), again });
+      const p = planSync(groups, { user: this.session.user()!.id, movements: this.data.movements(), known: (id) => Boolean(this.data.peek(id)), account: this.data.account(), since: this.since()!, at: Date.now(), again });
       if (p.changes.length) await this.data.run(p.changes); return { ...p, lost };
     }); this.syncing.set(false); if (!r) { if (this.name() === null) await this.router.navigateByUrl('/ogacount'); return; }
     this.hidden.set(r.hidden); const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : []), text = [...n(r.added, 'gasto nuevo', 'gastos nuevos'), ...n(r.updated, 'actualizado', 'actualizados'), ...n(r.removed, 'borrado', 'borrados')].join(', ');
     if (r.lost.length) this.toast.show(`No se ha podido leer: ${r.lost.join(', ')}`, true);
     if (text) this.undo.done(`Ogacount: ${text}`); else if (!r.lost.length) this.toast.show('Ya estaba todo al día con Ogacount'); if (r.added) await this.router.navigateByUrl('/etiquetar');
   }
-  setSync(x: { ogaAccount?: string; ogaSince?: string; ogaOff?: string[] }) { return this.data.setPrefs(x); }
+  setSync(x: { ogaSince?: string; ogaOff?: string[] }) { return this.data.setPrefs(x); }
   /** Al elegir por primera vez se propone el mes en curso: traer años enteros repetiría lo que ya se apuntó a mano. */
   readonly suggested = `${today().slice(0, 8)}01`;
   /** Los borra allí y aquí vuelven a ser enteros. */

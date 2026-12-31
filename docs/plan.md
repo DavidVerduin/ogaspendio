@@ -14,7 +14,7 @@ Control de gastos personal, al estilo de Monefy, para móvil y ordenador. Estado
 **Fuera de alcance por ahora:** cuentas compartidas entre usuarios, conexión con bancos, varias monedas y tiendas de aplicaciones.
 
 ## Vocabulario
-- **Movimiento:** lo que ve el usuario. Un gasto, un ingreso o una transferencia entre cuentas.
+- **Movimiento:** lo que ve el usuario. Un gasto o un ingreso.
 - **Operación:** un cambio guardado en el histórico («crear movimiento», «cambiar importe de 12 a 15 €»). Es la «transacción» que se deshace, se rehace y se sincroniza.
 
 ## Arquitectura
@@ -102,7 +102,7 @@ Cada campo guarda la marca de su último cambio, y por eso el resultado es el mi
 
 ## Interfaz
 - **Inicio:** mes actual, dónut por categorías con ingresos, gastos y saldo en el centro, y dos botones grandes, «−» y «+». Deslizar cambia de mes.
-- **Apuntar:** teclado numérico propio y rejilla de categorías; tocar la categoría guarda. Fecha de hoy por defecto. Nota, cuenta y otra fecha son opcionales.
+- **Apuntar:** teclado numérico propio y rejilla de categorías; tocar la categoría guarda. Fecha de hoy por defecto. Nota y otra fecha son opcionales.
 - **Lista:** agrupada por día, con búsqueda. Deslizar para borrar, sin preguntar, porque se puede deshacer.
 - **Ordenador:** resumen y lista a la vez, y atajos de teclado.
 - **Estado de sincronización:** discreto. «Al día», «3 pendientes» o «Sin conexión».
@@ -239,6 +239,8 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | T31 | Tutorial sobre la propia aplicación | Cada pantalla ofrece el suyo una vez, sobre los controles de verdad |
 | T32 | Aplicación para Android | Se instala, funciona sin conexión y se actualiza encima |
 | T33 | Abrir con Ogaspendio el fichero del banco | Se revisa, se edita y se importa desde el propio fichero |
+
+Las cuentas y las transferencias de T12 desaparecen de la interfaz en T28.
 
 Las categorías de las tareas anteriores a T21 son ahora tags: donde este plan dice «categoría», léase «tag».
 

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { shortDay } from '@shared/src/dates.js';
-import { euros, signed } from '@shared/src/format.js';
+import { signed } from '@shared/src/format.js';
 import { everyText, nextDate } from '@shared/src/repeat.js';
 import { tagsOf } from '@shared/src/stats.js';
 import { Data, Rule } from '../core/data';
@@ -25,11 +25,11 @@ export class RulesPage {
   private readonly data = inject(Data); private readonly period = inject(Period); private readonly toast = inject(Toast); private readonly undo = inject(Undo);
   /** Primero lo que toca antes; al final, lo parado y lo terminado. */
   readonly list = computed(() => {
-    const now = this.period.now(), tags = this.data.tags(), accs = this.data.accounts();
+    const now = this.period.now(), tags = this.data.tags();
     return this.data.rules().map((rule) => {
-      const own = tagsOf(rule).flatMap((id) => tags.find((x) => x.id === id) ?? []), c = own[0], move = rule.type === 'transfer', next = nextDate(rule, now);
-      return { rule, next, icon: move ? 'exchange' : (c?.icon ?? 'circle-help'), color: c?.color ?? '#6f7c86', name: rule.note || (move ? `Transferencia a ${accs.find((a) => a.id === rule.toAccount)?.name ?? '(cuenta borrada)'}` : (own.map((x) => x.name).join(', ') || 'Sin tags')), every: everyText(rule.unit, rule.every),
-        when: rule.paused ? 'En pausa' : next ? `próximo: ${shortDay(next, now)}` : 'Terminado', amount: move ? euros(rule.amount) : signed(rule.type === 'income' ? rule.amount : -rule.amount) };
+      const own = tagsOf(rule).flatMap((id) => tags.find((x) => x.id === id) ?? []), c = own[0], next = nextDate(rule, now);
+      return { rule, next, icon: c?.icon ?? 'circle-help', color: c?.color ?? '#6f7c86', name: rule.note || own.map((x) => x.name).join(', ') || 'Sin tags', every: everyText(rule.unit, rule.every),
+        when: rule.paused ? 'En pausa' : next ? `próximo: ${shortDay(next, now)}` : 'Terminado', amount: signed(rule.type === 'income' ? rule.amount : -rule.amount) };
     }).sort((a, b) => { const k = (x: typeof a) => (x.rule.paused ? '~' : (x.next ?? '~~')) + x.name; return k(a) < k(b) ? -1 : 1; });
   });
   /** Al reanudar, `from` evita que se apunte de golpe lo que tocaba durante la pausa. */
