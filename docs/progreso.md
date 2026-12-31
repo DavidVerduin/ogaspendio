@@ -23,7 +23,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T18 | Mejoras según lo medido | **En espera de datos** |
 | T19 | Tutorial de primera vez | Fusionada |
 | T20 | Importes de Monefy con millares (#40) | Fusionada |
-| T21 | Tags en lugar de categorías (#41) | Pendiente |
+| T21 | Tags en lugar de categorías (#41) | Fusionada |
 | T22 | Selección múltiple y etiquetado rápido (#42) | Pendiente |
 | T23 | Repartir gastos en Ogacount (#43) | Pendiente |
 | T24 | Sincronizar con Ogacount (#44) | Pendiente |

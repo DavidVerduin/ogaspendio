@@ -8,7 +8,7 @@ import { addDays } from './dates.js';
 import { RULE_DEVICE, stampOf } from './hlc.js';
 
 /** @typedef {'dia' | 'semana' | 'mes' | 'anio'} Unit */
-/** @typedef {{ id: string, type: string, amount: number, category?: string | null, account: string, toAccount?: string | null, note?: string | null, start: string, unit: Unit, every: number, from?: string | null, end?: string | null, paused?: boolean | null }} Rule */
+/** @typedef {{ id: string, type: string, amount: number, tags?: string[] | null, account: string, toAccount?: string | null, note?: string | null, start: string, unit: Unit, every: number, from?: string | null, end?: string | null, paused?: boolean | null }} Rule */
 /** Tope de repeticiones que se miran de una regla: más de diez años a diario. */
 const MAX = 4000;
 
@@ -37,7 +37,7 @@ const dayBefore = (/** @type {string} */ date) => Math.max(0, Date.parse(date + 
 /** Igual en todos los dispositivos, y anterior a cualquier cambio que se le pueda hacer. @param {string} date */
 export const repeatStamp = (date) => stampOf(dayBefore(date), 0, RULE_DEVICE);
 /** El movimiento que corresponde a una fecha. @param {Rule} r @param {string} date */
-export const repeatFields = (r, date) => ({ type: r.type, amount: r.amount, date, at: dayBefore(date), category: r.category ?? null, account: r.account, toAccount: r.toAccount ?? null, note: r.note ?? '', rule: r.id });
+export const repeatFields = (r, date) => ({ type: r.type, amount: r.amount, date, at: dayBefore(date), tags: r.tags ?? [], account: r.account, toAccount: r.toAccount ?? null, note: r.note ?? '', rule: r.id });
 /** Lo que falta por apuntar. `known` dice si ya existió, aunque se borrara. @param {Rule[]} rules @param {string} today @param {(id: string) => boolean} known */
 export const pendingRepeats = (rules, today, known) => rules.filter((r) => !r.paused).flatMap((r) => datesUntil(r, today).filter((d) => !known(repeatId(r.id, d))).map((date) => ({ do: /** @type {const} */ ('repeat'), rule: r.id, date })));
 /** ¿Es una operación creada por una regla, tal como la crearía cualquier dispositivo? @param {import('./ops.js').Op} op */

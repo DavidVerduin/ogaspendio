@@ -2,7 +2,7 @@
 import { addDays, daysBetween, format } from './dates.js';
 
 /** @typedef {'dia' | 'semana' | 'mes' | 'anio'} PeriodKind */
-/** @typedef {{ type: string, amount: number, date: string, category?: string | null, account?: string, toAccount?: string | null, at?: number }} Move */
+/** @typedef {{ type: string, amount: number, date: string, tags?: string[] | null, account?: string, toAccount?: string | null, at?: number }} Move */
 export const PERIODS = /** @type {const} */ (['dia', 'semana', 'mes', 'anio']);
 const pad = (/** @type {number} */ n, w = 2) => String(n).padStart(w, '0');
 const parts = (/** @type {string} */ d) => d.split('-').map(Number);
@@ -53,12 +53,17 @@ export function totals(list) {
   for (const m of list) if (m.type === 'income') income += m.amount; else if (m.type === 'expense') expense += m.amount;
   return { income, expense, net: income - expense };
 }
-/** Suma por categoría, de mayor a menor. @param {Move[]} list @param {string} type @returns {{ category: string | null, amount: number, count: number }[]} */
-export function byCategory(list, type) {
-  /** @type {Map<string | null, { category: string | null, amount: number, count: number }>} */
+/** @param {{ tags?: string[] | null }} m @returns {string[]} */
+export const tagsOf = (m) => m.tags ?? [];
+/**
+ * Suma por tag, de mayor a menor. Un movimiento con varios cuenta entero en cada uno, así que estas sumas pueden pasar del total: para él está `totals`.
+ * @param {Move[]} list @param {string} type @returns {{ tag: string | null, amount: number, count: number }[]}
+ */
+export function byTag(list, type) {
+  /** @type {Map<string | null, { tag: string | null, amount: number, count: number }>} */
   const by = new Map();
-  for (const m of list) if (m.type === type) { const k = m.category ?? null, x = by.get(k) ?? { category: k, amount: 0, count: 0 }; x.amount += m.amount; x.count++; by.set(k, x); }
-  return [...by.values()].sort((a, b) => b.amount - a.amount || ((a.category ?? '') < (b.category ?? '') ? -1 : 1));
+  for (const m of list) if (m.type === type) for (const k of tagsOf(m).length ? tagsOf(m) : [null]) { const x = by.get(k) ?? { tag: k, amount: 0, count: 0 }; x.amount += m.amount; x.count++; by.set(k, x); }
+  return [...by.values()].sort((a, b) => b.amount - a.amount || ((a.tag ?? '') < (b.tag ?? '') ? -1 : 1));
 }
 /** Dinero en todas las cuentas hasta un día, incluido. @param {Move[]} list @param {{ initial?: number }[]} accounts @param {string} until */
 export const balance = (list, accounts, until) => list.reduce((a, m) => (m.date <= until ? a + effect(m) : a), accounts.reduce((a, x) => a + (x.initial ?? 0), 0));
@@ -77,6 +82,8 @@ export function percents(values) {
   raw.map((v, i) => ({ i, r: v - out[i] })).sort((a, b) => b.r - a.r || a.i - b.i).slice(0, left).forEach(({ i }) => { out[i]++; });
   return out;
 }
+/** Qué parte del total es cada valor. Si se solapan (movimientos con varios tags), cada uno va por su cuenta y juntos pasan de 100. @param {number[]} values @param {number} total */
+export const sharesOf = (values, total) => (values.reduce((a, b) => a + b, 0) === total ? percents(values) : values.map((v) => Math.round((v * 100) / total)));
 /**
  * Porciones del dónut: como mucho `max`; el resto se junta al final. `start` y `size` van de 0 a 1.
  * @template {{ amount: number }} T @param {T[]} list @param {number} [max]

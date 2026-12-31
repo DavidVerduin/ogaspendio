@@ -19,7 +19,7 @@ import { Topbar } from '../ui/topbar';
       @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
       @if (plan(); as p) { <div class="plan" role="status"><p><b>{{ p.count }} {{ p.count === 1 ? 'movimiento nuevo' : 'movimientos nuevos' }}</b>@if (p.from) { , del {{ day(p.from) }} al {{ day(p.to) }} }</p>
           <dl><div><dt>Gastos</dt><dd>{{ euros(p.expense) }}</dd></div><div><dt>Ingresos</dt><dd>{{ euros(p.income) }}</dd></div></dl>
-          @if (p.newCategories || p.newAccounts) { <p class="small">Se crearán {{ p.newCategories }} {{ p.newCategories === 1 ? 'categoría' : 'categorías' }} y {{ p.newAccounts }} {{ p.newAccounts === 1 ? 'cuenta' : 'cuentas' }}.</p> } @if (p.already) { <p class="small">{{ p.already }} ya {{ p.already === 1 ? 'estaba importado' : 'estaban importados' }}: no se {{ p.already === 1 ? 'repite' : 'repiten' }}.</p> }
+          @if (p.newTags || p.newAccounts) { <p class="small">Se crearán {{ p.newTags }} {{ p.newTags === 1 ? 'tag' : 'tags' }} y {{ p.newAccounts }} {{ p.newAccounts === 1 ? 'cuenta' : 'cuentas' }}.</p> } @if (p.already) { <p class="small">{{ p.already }} ya {{ p.already === 1 ? 'estaba importado' : 'estaban importados' }}: no se {{ p.already === 1 ? 'repite' : 'repiten' }}.</p> }
           @if (p.currencies.length > 1) { <p class="small warn">Hay varias monedas ({{ p.currencies.join(', ') }}). Los importes se guardarán sin convertir.</p> }
           @if (p.problems.length) { <details><summary>{{ p.problems.length }} {{ p.problems.length === 1 ? 'fila no se puede leer' : 'filas no se pueden leer' }} y no se {{ p.problems.length === 1 ? 'importará' : 'importarán' }}</summary><ul>@for (x of p.problems.slice(0, 20); track x.line) { <li>Línea {{ x.line }}: {{ x.error }}</li> }</ul></details> }
           @if (p.ambiguous) { <fieldset><legend>¿Cómo están escritas las fechas?</legend><label class="check"><input type="radio" name="o" [checked]="dayFirst()" (change)="dayFirst.set(true)">Día/mes/año</label><label class="check"><input type="radio" name="o" [checked]="!dayFirst()" (change)="dayFirst.set(false)">Mes/día/año</label></fieldset> }</div>
@@ -33,7 +33,7 @@ export class ExchangePage {
   private readonly result = computed(() => {
     if (!this.text()) return { plan: null, error: '' };
     try {
-      const plan = planImport(this.text(), { categories: this.data.categories(), accounts: this.data.accounts(), dayFirst: this.dayFirst(), state: (id) => (this.data.get(id) ? 'alive' : this.data.peek(id) ? 'deleted' : null) });
+      const plan = planImport(this.text(), { tags: this.data.tags(), accounts: this.data.accounts(), dayFirst: this.dayFirst(), state: (id) => (this.data.get(id) ? 'alive' : this.data.peek(id) ? 'deleted' : null) });
       return plan.changes.length > MAX_GROUP ? { plan: null, error: `Son demasiados movimientos para una sola vez (máximo ${MAX_GROUP}). Divide el fichero.` } : { plan, error: '' };
     } catch (e: any) { return { plan: null, error: e.message as string }; }
   });
@@ -49,7 +49,7 @@ export class ExchangePage {
     if (ok) { this.undo.done(`${p.count} ${p.count === 1 ? 'movimiento importado' : 'movimientos importados'}`); this.text.set(''); void this.router.navigateByUrl('/movimientos'); }
   }
   save() {
-    const url = URL.createObjectURL(new Blob([exportCsv(this.data.movements(), { categories: this.data.categories(), accounts: this.data.accounts() })], { type: 'text/csv' })), a = document.createElement('a');
+    const url = URL.createObjectURL(new Blob([exportCsv(this.data.movements(), { tags: this.data.tags(), accounts: this.data.accounts() })], { type: 'text/csv' })), a = document.createElement('a');
     a.href = url; a.download = `ogaspendio-${today()}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

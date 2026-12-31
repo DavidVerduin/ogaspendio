@@ -1,7 +1,7 @@
 /** Envía lo pendiente, recibe lo de los demás dispositivos y rehace lo que se ve: lo confirmado más lo que falta por enviar. */
 import { createClock, msOf } from '../src/hlc.js';
 import { worthTelling } from '../src/history.js';
-import { applyOp, restamp } from '../src/ops.js';
+import { applyOp, OP_VERSION, restamp } from '../src/ops.js';
 import { isRepeat } from '../src/repeat.js';
 import { req } from './db.js';
 import { entry } from './engine.js';
@@ -35,7 +35,7 @@ export function createSync({ engine, send, label = '', lock = (fn) => fn() }) {
     /** @type {Queued[]} */
     const batch = [];
     for (let n = 0; batch.length < queue.length && (n === 0 || n + queue[batch.length].ops.length <= BATCH);) { const g = queue[batch.length]; batch.push(g); n += g.ops.length; }
-    const r = await send({ device: engine.device, label, cursor, groups: batch.map(({ group, ops }) => ({ group, ops })) });
+    const r = await send({ v: OP_VERSION, device: engine.device, label, cursor, groups: batch.map(({ group, ops }) => ({ group, ops })) });
     if (r.status === 409 && r.body?.code === 'clock') { await fixClock(r.body.now); return true; }
     if (r.status !== 200) throw new SyncError(r.status, r.body?.error ?? 'El servidor no ha podido sincronizar');
     await merge(r.body, batch);

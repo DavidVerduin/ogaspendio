@@ -232,6 +232,8 @@ El registro (T16) se adelanta a después de T06 para tener datos desde las prime
 | T24 | Sincronizar con Ogacount | Trae mi parte de lo que pagan otros, sin duplicar |
 | T25 | Importar de Revolut y de ING | Se elige qué entra; dos ficheros que se solapan no duplican |
 
+Las categorías de las tareas anteriores a T21 son ahora tags: donde este plan dice «categoría», léase «tag».
+
 ## Riesgos
 | Riesgo | Cómo se reduce |
 |---|---|

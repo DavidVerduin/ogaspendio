@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { DEVICE, deviceOf, MAX_AHEAD_MS, msOf, RULE_DEVICE } from '../../shared/src/hlc.js';
 import { summarize } from '../../shared/src/history.js';
-import { applyOp, conflictsOf, MAX_GROUP, validateOp } from '../../shared/src/ops.js';
+import { applyOp, conflictsOf, MAX_GROUP, OP_VERSION, validateOp } from '../../shared/src/ops.js';
 import { isRepeat } from '../../shared/src/repeat.js';
 import { SCHEMA } from '../../shared/src/schema.js';
 import { seedOps, SERVER_DEVICE } from '../../shared/src/seed.js';
@@ -20,8 +20,7 @@ export function createSync({ db, now = Date.now }) {
     if (rec && rec.entity !== op.entity) throw new Reject('El identificador ya se usa para otro tipo de dato');
     if (!rec?.created && op.kind !== 'create') throw new Reject('El dato que se cambia no existe');
     for (const [field, entity] of Object.entries(SCHEMA[op.entity].refs)) {
-      const id = op.after[field];
-      if (id && !db.get('SELECT 1 FROM records WHERE user_id=? AND id=? AND entity=?', user, id, entity)) throw new Reject(`No existe lo que indica «${field}»`);
+      for (const id of [op.after[field] ?? []].flat()) if (!db.get('SELECT 1 FROM records WHERE user_id=? AND id=? AND entity=?', user, id, entity)) throw new Reject(`No existe lo que indica «${field}»`);
     }
     const conflicts = conflictsOf(rec, op);
     const { lastInsertRowid } = db.run('INSERT INTO ops(user_id,id,device,entity_id,body,conflicts,created_at) VALUES (?,?,?,?,?,?,?)',
@@ -54,7 +53,9 @@ export function createSync({ db, now = Date.now }) {
 
   const r = Router();
   r.post('/sync', (req, res) => {
-    const user = req.user.id, { device, cursor, groups } = req.body;
+    const user = req.user.id, { v, device, cursor, groups } = req.body;
+    // Con otro formato no se mezcla nada: lo que tenga por enviar se queda en el dispositivo, que lo convierte y lo manda al actualizarse.
+    need(v === OP_VERSION, 'Hay una versión nueva. Cierra la aplicación y vuelve a abrirla', 426);
     need(typeof device === 'string' && DEVICE.test(device) && device !== SERVER_DEVICE && device !== RULE_DEVICE, 'Dispositivo no válido');
     need(cursor === null || (Number.isSafeInteger(cursor) && cursor >= 0), 'Cursor no válido');
     need(Array.isArray(groups) && groups.every((g) => g && typeof g.group === 'string' && Array.isArray(g.ops) && g.ops.length > 0), 'Grupos no válidos');

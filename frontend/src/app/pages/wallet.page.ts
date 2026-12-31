@@ -6,16 +6,16 @@ import { plain } from '@shared/src/search.js';
 import { Account, Data } from '../core/data';
 import { Toast } from '../core/toast';
 import { Undo } from '../core/undo';
-import { CatIcon } from '../ui/cat-icon';
+import { ColorIcon } from '../ui/color-icon';
 import { Icon } from '../ui/icon';
 import { LookPicker } from '../ui/look-picker';
 import { Topbar } from '../ui/topbar';
 
 /** Crear o cambiar una cuenta. */
 @Component({
-  selector: 'page-wallet', imports: [Topbar, Icon, CatIcon, LookPicker], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'page-wallet', imports: [Topbar, Icon, ColorIcon, LookPicker], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `@if (ready()) { <ui-topbar [heading]="id() ? 'Cuenta' : 'Nueva cuenta'" back="/cuentas"/><main class="page"><form class="panel" (submit)="$event.preventDefault(); save()">
-      <div class="row"><cat-icon [icon]="icon()" [color]="color()"/><label class="field grow"><span>Nombre</span><input [value]="name()" (input)="name.set($any($event.target).value)" maxlength="40" required autocomplete="off"></label></div>
+      <div class="row"><color-icon [icon]="icon()" [color]="color()"/><label class="field grow"><span>Nombre</span><input [value]="name()" (input)="name.set($any($event.target).value)" maxlength="40" required autocomplete="off"></label></div>
       <label class="field"><span>Saldo inicial (€)</span><input [value]="initial()" (input)="initial.set($any($event.target).value)" placeholder="0,00" autocomplete="off"></label><p class="small muted">Lo que había antes del primer movimiento. Puede ser negativo, como en una tarjeta de crédito.</p>
       <look-picker [(color)]="color" [(icon)]="icon"/><button class="btn primary">Guardar</button></form>
       @if (id() && !old()) { <button class="btn danger" type="button" [disabled]="only()" (click)="remove()"><ui-icon [name]="used() || ruled() ? 'archive' : 'trash'"/>{{ used() || ruled() ? 'Archivar' : 'Borrar' }}</button>

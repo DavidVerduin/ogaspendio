@@ -4,7 +4,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import fc from 'fast-check';
 import { openEngine } from '../../shared/client/engine.js';
 import { createSync, SyncError } from '../../shared/client/sync.js';
-import { applyOp, createOp, editOp } from '../../shared/src/ops.js';
+import { applyOp, createOp, editOp, OP_VERSION } from '../../shared/src/ops.js';
 import { stampOf } from '../../shared/src/hlc.js';
 import { PREFS_ID } from '../../shared/src/schema.js';
 import { repeatFields, repeatId, repeatStamp } from '../../shared/src/repeat.js';
@@ -12,7 +12,7 @@ import { DEFAULT_ACCOUNT } from '../../shared/src/seed.js';
 import { rebuild } from '../src/sync.js';
 import { start } from './helpers.js';
 
-const M = { type: 'expense', amount: 1200, date: '2026-12-26', account: DEFAULT_ACCOUNT, category: 'cat-ocio' };
+const M = { type: 'expense', amount: 1200, date: '2026-12-26', account: DEFAULT_ACCOUNT, tags: ['cat-ocio'] };
 /** Dispositivo completo contra el servidor real. `net` decide qué pasa con cada petición. */
 async function device(c, { now, idb = new IDBFactory(), label = 'Móvil' } = {}) {
   const engine = await openEngine({ name: 'x', idb, now }), net = { mode: 'ok', sent: 0 };
@@ -27,12 +27,12 @@ async function device(c, { now, idb = new IDBFactory(), label = 'Móvil' } = {})
   const add = async (f = {}) => (await engine.run([{ do: 'create', entity: 'movement', fields: { ...M, ...f } }])).created[0];
   return { engine, net, sync: () => s.sync(), add, edit: (id, changes) => engine.run([{ do: 'edit', id, changes }]), get: (id) => engine.get(id), idb };
 }
-const all = (e) => ['movement', 'category', 'account'].flatMap((x) => e.all(x)).sort((a, b) => (a.id < b.id ? -1 : 1));
+const all = (e) => ['movement', 'tag', 'account'].flatMap((x) => e.all(x)).sort((a, b) => (a.id < b.id ? -1 : 1));
 const server = (s, user) => { const out = [...rebuild(s.db, user).values()].sort((a, b) => (a.id < b.id ? -1 : 1)); assert.deepEqual(s.db.all('SELECT body FROM records WHERE user_id=? ORDER BY id', user).map((r) => JSON.parse(r.body)), out, 'los registros coinciden con el histórico'); return out; };
 
 test('primera sincronización: trae los datos de partida una sola vez', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); await a.sync(); await b.sync(); await a.sync();
-  assert.equal(a.engine.all('category').length, 15); assert.equal(a.engine.all('account').length, 2); assert.deepEqual(all(a.engine), all(b.engine)); server(s, c.user.id);
+  assert.equal(a.engine.all('tag').length, 15); assert.equal(a.engine.all('account').length, 2); assert.deepEqual(all(a.engine), all(b.engine)); server(s, c.user.id);
 });
 test('lo elegido antes de la primera sincronización no lo pisan los datos de partida', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c, { now: () => Date.now() - 5000 }), b = await device(c); await a.engine.run([{ do: 'create', entity: 'prefs', id: PREFS_ID, fields: { theme: 'ciruela' } }]); await a.sync(); await b.sync();
@@ -60,9 +60,9 @@ test('conflicto: gana el último, el otro queda anotado en los dos dispositivos'
 });
 test('el servidor rechaza un grupo: se quita entero, lo que dependía de él también, y el resto sigue', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c); await a.sync(); const ok1 = await a.add();
-  const { created: [bad] } = await a.engine.run([{ do: 'create', entity: 'movement', fields: { ...M, category: 'no-existe' } }, { do: 'edit', id: ok1, changes: { amount: 5 } }]); await a.edit(bad, { amount: 7 }); const ok2 = await a.add({ amount: 8 }); assert.equal(a.get(ok1).amount, 5);
+  const { created: [bad] } = await a.engine.run([{ do: 'create', entity: 'movement', fields: { ...M, tags: ['no-existe'] } }, { do: 'edit', id: ok1, changes: { amount: 5 } }]); await a.edit(bad, { amount: 7 }); const ok2 = await a.add({ amount: 8 }); assert.equal(a.get(ok1).amount, 5);
   await a.sync(); assert.equal(a.get(bad), null); assert.equal(a.get(ok1).amount, 1200, 'el grupo se deshace entero'); assert.equal(a.get(ok2).amount, 8); assert.equal(a.engine.pending, 0);
-  const p = await a.engine.problems(); assert.deepEqual(p.map((x) => x.error), ['No existe lo que indica «category»', 'El dato que se cambia no existe']); assert.equal(a.engine.rejected, 2); await a.engine.dismiss(p[0].group); assert.equal(a.engine.rejected, 1);
+  const p = await a.engine.problems(); assert.deepEqual(p.map((x) => x.error), ['No existe lo que indica «tags»', 'El dato que se cambia no existe']); assert.equal(a.engine.rejected, 2); await a.engine.dismiss(p[0].group); assert.equal(a.engine.rejected, 1);
   await a.engine.undo(); assert.equal(a.get(ok2), null); await a.engine.undo(); assert.equal(a.get(ok1), null, 'lo rechazado ya no está en la pila de deshacer');
 });
 test('reloj adelantado: corrige sus marcas y no gana por ello', async (t) => {
@@ -73,11 +73,11 @@ test('reloj adelantado: corrige sus marcas y no gana por ello', async (t) => {
 test('cada usuario solo ve y toca lo suyo', async (t) => {
   const s = await start(t), u = await s.user('ana'), v = await s.user('luis'), a = await device(u), b = await device(v), id = await a.add({ note: 'secreto' }); await a.sync(); await b.sync(); assert.equal(b.get(id), null); assert.ok(!JSON.stringify((await v.get('/api/history')).body).includes('secreto'));
   const r = applyOp(null, createOp('movement', id, M, { id: 'op-01', group: 'gr-01', stamp: stampOf(1, 0, 'zzzzzz') })), op = editOp(r, { amount: 1 }, { id: 'op-02', group: 'gr-02', stamp: stampOf(Date.now(), 0, 'zzzzzz') });
-  const x = await v.post('/api/sync', { device: 'zzzzzz', cursor: 0, groups: [{ group: 'gr-02', ops: [op] }] }); assert.match(x.body.acks[0].error, /no existe/); await a.sync(); assert.equal(a.get(id).amount, 1200);
+  const x = await v.post('/api/sync', { v: OP_VERSION, device: 'zzzzzz', cursor: 0, groups: [{ group: 'gr-02', ops: [op] }] }); assert.match(x.body.acks[0].error, /no existe/); await a.sync(); assert.equal(a.get(id).amount, 1200);
   assert.equal((await s.client().post('/api/sync', {})).status, 401); assert.equal((await s.client().get('/api/history')).status, 401);
 });
 test('peticiones mal formadas', async (t) => {
-  const s = await start(t), c = await s.user('oga'), ok = { device: 'aaaaaa', cursor: null, groups: [] }; assert.equal((await c.post('/api/sync', ok)).status, 200);
+  const s = await start(t), c = await s.user('oga'), ok = { v: OP_VERSION, device: 'aaaaaa', cursor: null, groups: [] }; assert.equal((await c.post('/api/sync', ok)).status, 200);
   for (const b of [{ device: 'X' }, { device: 'servidor0' }, { device: 3 }, { cursor: -1 }, { cursor: 'a' }, { cursor: undefined }, { groups: null }, { groups: [null] }, { groups: [{ group: 'x', ops: [] }] }, { groups: [{ ops: [1] }] }, { label: 'x'.repeat(61) }]) assert.equal((await c.post('/api/sync', { ...ok, ...b })).status, 400, JSON.stringify(b));
   assert.equal((await c.post('/api/sync', { ...ok, groups: [{ group: 'x', ops: Array(20_001).fill(0) }] })).status, 413);
   const op = createOp('movement', 'm-01', M, { id: 'op-01', group: 'gr-01', stamp: stampOf(5, 0, 'aaaaaa') }), go = async (o, group = 'gr-01') => (await c.post('/api/sync', { ...ok, groups: [{ group, ops: [o] }] })).body.acks[0].error;
@@ -102,7 +102,7 @@ test('propiedad: tres dispositivos, red mala y acciones al azar acaban iguales y
     const c = await s.user(`azar${++n}`); let clock = Date.now(); const devs = await Promise.all([0, -4000, 4000].map((skew) => device(c, { now: () => clock + skew }))), created = new Set(), removed = new Set();
     for (const x of steps) {
       const d = devs[x.d]; clock += 7; const l = d.engine.all('movement').map((m) => m.id).sort(), id = l[x.i % (l.length || 1)];
-      if (x.what === 'add') created.add(await d.add({ amount: x.v })); else if (x.what === 'bad') await d.add({ category: 'no-existe' });
+      if (x.what === 'add') created.add(await d.add({ amount: x.v })); else if (x.what === 'bad') await d.add({ tags: ['no-existe'] });
       else if (x.what === 'sync') { d.net.mode = x.net; await d.sync().catch((e) => { if (e.status !== 0) throw e; }); }
       else if (x.what === 'undo' || x.what === 'redo') { await d.engine[x.what]({ force: x.v > 5 }); for (const k of created) removed.add(k); }
       else if (id) { if (x.what === 'edit') await d.edit(id, x.v % 2 ? { amount: x.v } : { note: `n${x.v}`, amount: x.v }); else { await d.engine.run([{ do: 'delete', id }]); removed.add(id); } }
@@ -120,18 +120,27 @@ test('deshacer desde otro dispositivo un grupo entero que aquí no está', async
 });
 test('recurrentes: dos dispositivos sin red no lo duplican, y ninguno pisa ni resucita', async (t) => {
   const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c), T = '2026-12-26'; await a.sync(); await b.sync();
-  await a.engine.run([{ do: 'create', entity: 'rule', id: 'regla-1', fields: { type: 'expense', amount: 50000, category: 'cat-casa', account: DEFAULT_ACCOUNT, start: '2026-10-05', unit: 'mes', every: 1 } }]); await a.sync(); await b.sync();
+  await a.engine.run([{ do: 'create', entity: 'rule', id: 'regla-1', fields: { type: 'expense', amount: 50000, tags: ['cat-casa'], account: DEFAULT_ACCOUNT, start: '2026-10-05', unit: 'mes', every: 1 } }]); await a.sync(); await b.sync();
   await a.engine.repeat(T); await a.edit('rec-regla-1-2026-11-05', { amount: 51000 }); await a.engine.run([{ do: 'delete', id: 'rec-regla-1-2026-12-05' }]); await b.edit('regla-1', { amount: 60000 }); await b.engine.repeat(T); assert.equal(b.engine.all('movement').length, 3);
   await a.sync(); await b.sync(); await a.sync(); assert.deepEqual(all(a.engine), all(b.engine)); assert.deepEqual(a.engine.all('movement').map((m) => [m.date, m.amount]).sort(), [['2026-10-05', 60000], ['2026-11-05', 51000]]); assert.equal(a.engine.rejected + b.engine.rejected, 0); server(s, 1);
   const n = await device(c); await n.sync(); assert.equal(await n.engine.repeat(T), null, 'un dispositivo nuevo sabe lo que se borró'); assert.deepEqual(all(n.engine), all(a.engine));
 });
 test('recurrentes: el servidor solo admite la marca fija en lo que crea una regla', async (t) => {
-  const s = await start(t), c = await s.user('oga'); await c.post('/api/sync', { device: 'aaaaaa', cursor: null, groups: [] }); const rule = createOp('rule', 'regla-1', { type: 'expense', amount: 5, account: DEFAULT_ACCOUNT, start: '2026-12-01', unit: 'mes', every: 1 }, { id: 'op-r1', group: 'gr-r1', stamp: stampOf(Date.now(), 0, 'aaaaaa') });
-  const send = async (op) => (await c.post('/api/sync', { device: 'aaaaaa', cursor: 0, groups: [{ group: op.group, ops: [op] }] })).body.acks[0].error, r = { id: 'regla-1', type: 'expense', amount: 5, account: DEFAULT_ACCOUNT }, make = (id, stamp) => createOp('movement', id, repeatFields(r, '2026-12-01'), { id: `op-${id}`, group: 'gr-m1', stamp }), good = make(repeatId('regla-1', '2026-12-01'), repeatStamp('2026-12-01'));
-  assert.match(await send(good), /No existe lo que indica «rule»/); assert.equal(await send(rule), undefined); assert.match(await send(make('otro-1', repeatStamp('2026-12-01'))), /no corresponde/); assert.match(await send(make(good.entityId, stampOf(9, 0, 'regla00'))), /no corresponde/); assert.equal(await send(good), undefined); assert.equal((await c.post('/api/sync', { device: 'regla00', cursor: 0, groups: [] })).status, 400);
+  const s = await start(t), c = await s.user('oga'); await c.post('/api/sync', { v: OP_VERSION, device: 'aaaaaa', cursor: null, groups: [] }); const rule = createOp('rule', 'regla-1', { type: 'expense', amount: 5, account: DEFAULT_ACCOUNT, start: '2026-12-01', unit: 'mes', every: 1 }, { id: 'op-r1', group: 'gr-r1', stamp: stampOf(Date.now(), 0, 'aaaaaa') });
+  const send = async (op) => (await c.post('/api/sync', { v: OP_VERSION, device: 'aaaaaa', cursor: 0, groups: [{ group: op.group, ops: [op] }] })).body.acks[0].error, r = { id: 'regla-1', type: 'expense', amount: 5, account: DEFAULT_ACCOUNT }, make = (id, stamp) => createOp('movement', id, repeatFields(r, '2026-12-01'), { id: `op-${id}`, group: 'gr-m1', stamp }), good = make(repeatId('regla-1', '2026-12-01'), repeatStamp('2026-12-01'));
+  assert.match(await send(good), /No existe lo que indica «rule»/); assert.equal(await send(rule), undefined); assert.match(await send(make('otro-1', repeatStamp('2026-12-01'))), /no corresponde/); assert.match(await send(make(good.entityId, stampOf(9, 0, 'regla00'))), /no corresponde/); assert.equal(await send(good), undefined); assert.equal((await c.post('/api/sync', { v: OP_VERSION, device: 'regla00', cursor: 0, groups: [] })).status, 400);
 });
 test('recurrentes: con el reloj adelantado no se queda en bucle ni deja apuntado lo que aún no toca', async (t) => {
   const s = await start(t), c = await s.user('oga'), DAY = 864e5, a = await device(c, { now: () => Date.now() + 30 * DAY }), first = new Date(Date.now() - 10 * DAY).toISOString().slice(0, 10); a.net.mode = 'down';
   await a.engine.run([{ do: 'create', entity: 'rule', id: 'regla-1', fields: { type: 'expense', amount: 500, account: DEFAULT_ACCOUNT, start: first, unit: 'semana', every: 1 } }]); await a.engine.repeat(); assert.equal(a.engine.all('movement').length, 6); const later = a.engine.all('movement').map((m) => m.id).sort().at(-1); await a.edit(later, { amount: 1 });
   a.net.mode = 'ok'; await a.sync(); assert.ok(a.net.sent < 6); assert.equal(a.engine.pending, 0); assert.equal(a.engine.rejected, 0); assert.equal(a.engine.all('movement').length, 2, 'quedan los de las dos fechas que ya han pasado'); assert.equal(await a.engine.repeat(), null, 'desde ahora usa el día bueno'); const b = await device(c); await b.sync(); assert.deepEqual(all(b.engine), all(a.engine)); assert.ok(server(s, c.user.id).length);
+});
+test('un dispositivo sin actualizar no mezcla formatos: se le avisa y conserva lo suyo para cuando se actualice', async (t) => {
+  const s = await start(t), c = await s.user('oga'), op = { ...createOp('movement', 'mov-1', M, { id: 'oper-1', group: 'grup-1', stamp: stampOf(Date.now(), 0, 'aaaaaa') }), v: 1 };
+  for (const v of [undefined, 1, 3]) { const r = await c.post('/api/sync', { v, device: 'aaaaaa', cursor: null, groups: [{ group: 'grup-1', ops: [op] }] }); assert.equal(r.status, 426); assert.match(r.body.error, /versión nueva/); }
+  assert.equal(s.db.get('SELECT COUNT(*) n FROM ops').n, 0);
+});
+test('varios tags: llegan al otro dispositivo, y todos tienen que existir', async (t) => {
+  const s = await start(t), c = await s.user('oga'), a = await device(c), b = await device(c); await a.sync(); const id = await a.add({ tags: ['cat-casa', 'cat-ocio'] }); await a.sync(); await b.sync(); assert.deepEqual(b.get(id).tags, ['cat-casa', 'cat-ocio']);
+  await b.edit(id, { tags: [] }); await b.sync(); await a.sync(); assert.deepEqual(a.get(id).tags, []); await a.edit(id, { tags: ['cat-casa', 'no-existe'] }); await a.sync(); assert.deepEqual((await a.engine.problems()).map((x) => x.error), ['No existe lo que indica «tags»']); assert.deepEqual(a.get(id).tags, []); server(s, c.user.id);
 });

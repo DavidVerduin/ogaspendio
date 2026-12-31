@@ -7,6 +7,7 @@ import { applyOp, createOp, deleteOp, editOp, invert, isAlive, restoreOp, valida
 import { summarize } from '../src/history.js';
 import { pendingRepeats, repeatFields, repeatId, repeatStamp } from '../src/repeat.js';
 import { today } from '../src/dates.js';
+import { upgradeConflicts, upgradeOp, upgradeRec } from '../src/upgrade.js';
 import { openDb, req } from './db.js';
 
 /** @typedef {import('../src/ops.js').Op} Op */
@@ -23,8 +24,10 @@ const KEEP = 100;
 
 export const randomId = () => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(36).padStart(2, '0')).join('').slice(0, 24);
 
-/** @param {IDBDatabase} db @param {number} from */
-function upgrade(db, from) {
+/** Versión de la base del dispositivo. */
+const DB_VERSION = 2;
+/** @param {IDBDatabase} db @param {number} from @param {IDBTransaction} tx */
+function upgrade(db, from, tx) {
   if (from < 1) {
     db.createObjectStore('meta');
     db.createObjectStore('recs', { keyPath: 'id' });
@@ -32,6 +35,15 @@ function upgrade(db, from) {
     const ops = db.createObjectStore('ops', { keyPath: 'id' });
     ops.createIndex('group', 'group'); ops.createIndex('entityId', 'entityId'); ops.createIndex('stamp', 'stamp');
     db.createObjectStore('queue', { keyPath: 'n', autoIncrement: true });
+  } else if (from < 2) {
+    // De categoría a tags: también lo que está por enviar y lo que el servidor rechazó. Si algo falla, la base se queda como estaba.
+    const ops = (/** @type {Op[]} */ l) => l.map(upgradeOp);
+    /** @param {string} name @param {(v: any) => any} fn */
+    const each = (name, fn) => { const s = tx.objectStore(name), r = s.getAll(); r.onsuccess = () => { for (const v of r.result) s.put(fn(v)); }; };
+    each('recs', upgradeRec); each('server', upgradeRec);
+    each('ops', (e) => ({ ...e, op: upgradeOp(e.op), conflicts: upgradeConflicts(e.op.entity, e.conflicts) }));
+    each('queue', (q) => ({ ...q, ops: ops(q.ops) }));
+    const meta = tx.objectStore('meta'), r = meta.get('rejected'); r.onsuccess = () => { if (r.result) meta.put(r.result.map((/** @type {any} */ x) => ({ ...x, ops: ops(x.ops) })), 'rejected'); };
   }
 }
 
@@ -39,7 +51,7 @@ function upgrade(db, from) {
  * @param {{ name: string, idb?: IDBFactory, now?: () => number, channel?: { postMessage: (m: any) => void, onmessage: ((e: any) => void) | null, close: () => void } | null }} o
  */
 export async function openEngine({ name, idb = indexedDB, now = () => Date.now(), channel = null }) {
-  const db = await openDb(idb, name, 1, upgrade);
+  const db = await openDb(idb, name, DB_VERSION, upgrade);
   /** @type {Map<string, Rec>} */
   const mem = new Map();
   /** @type {Set<(ids: string[]) => void>} */

@@ -19,7 +19,7 @@ import { deviceOf, msOf } from './hlc.js';
  */
 export const SAMPLE = 5;
 
-/** ¿Merece un aviso? El orden de las categorías o el tema no. @param {Pick<Op, 'entity'>} op @param {Conflict} c */
+/** ¿Merece un aviso? El orden de los tags o el tema no. @param {Pick<Op, 'entity'>} op @param {Conflict} c */
 export const worthTelling = (op, c) => op.entity !== 'prefs' && c.field !== 'order' && c.field !== 'archived';
 
 /**

@@ -36,7 +36,7 @@ export class HistoryPage {
   readonly days = computed(() => { const out: { day: string; items: Item[] }[] = [], now = today(); for (const x of this.items()) { const day = dayName(today(new Date(x.at)), now); if (out.at(-1)?.day !== day) out.push({ day, items: [] }); out.at(-1)!.items.push(x); } return out; });
   constructor() {
     // Se vuelve a leer tras cada cambio y cada sincronización.
-    effect(() => { this.data.pending(); this.data.rejected(); this.data.movements(); this.data.categories(); this.data.prefs(); const s = this.data.state(); untracked(() => { void this.read(); if (s === 'ok') void this.load(); else if (s === 'offline') { this.offline.set(true); this.loaded.set(true); } }); });
+    effect(() => { this.data.pending(); this.data.rejected(); this.data.movements(); this.data.tags(); this.data.prefs(); const s = this.data.state(); untracked(() => { void this.read(); if (s === 'ok') void this.load(); else if (s === 'offline') { this.offline.set(true); this.loaded.set(true); } }); });
     void this.data.seeNotices();
   }
   private async read() { this.local.set(await this.data.groups(this.limit)); this.problems.set(await this.data.problems()); }
@@ -53,7 +53,7 @@ export class HistoryPage {
   who(device: string) { return device === RULE_DEVICE ? 'recurrente' : device === this.data.device ? 'este dispositivo' : this.names()[device] || 'otro dispositivo'; }
   value(c: Clashed, k: 'lost' | 'kept') { return this.undo.value(c.field, lostAndKept(c)[k]); }
   clash(c: Clashed) { return c.field === '$deleted' ? 'Se borró en un dispositivo y se cambió en otro. Se ha conservado.' : `${fieldName(c.field)} se cambió a la vez en dos dispositivos: quedó ${this.value(c, 'kept')} y se descartó ${this.value(c, 'lost')}.`; }
-  canRecover(c: Clashed) { const now = this.data.get(c.entityId); return Boolean(now) && (c.field === '$deleted' || (now[c.field] ?? null) !== lostAndKept(c).lost); }
+  canRecover(c: Clashed) { const now = this.data.get(c.entityId); return Boolean(now) && (c.field === '$deleted' || String(now[c.field] ?? '') !== String(lostAndKept(c).lost ?? '')); }
   async recover(c: Clashed) { if (await this.toast.try(async () => { await this.data.run([c.field === '$deleted' ? { do: 'delete', id: c.entityId } : { do: 'edit', id: c.entityId, changes: { [c.field]: lostAndKept(c).lost } }]); return true; })) this.undo.done(c.field === '$deleted' ? 'Borrado' : 'Valor recuperado'); }
   async retry(p: { group: string; ops: Op[] }) { if (await this.toast.try(async () => { await this.data.run(toChanges(p.ops)); return true; })) await this.data.dismiss(p.group); }
 }

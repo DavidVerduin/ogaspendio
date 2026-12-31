@@ -25,7 +25,7 @@ Cada dispositivo envía lo pendiente en orden y recibe lo que han hecho los dem�
 - **Comprobación:** tres dispositivos con cortes, respuestas perdidas y envíos repetidos al azar contra el servidor real.
 
 ## Apuntar
-Importe y categoría: al tocar la categoría se guarda. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.
+Importe y tag: al tocar el tag se guarda. Con «Varios» se eligen los que hagan falta y se guarda con el botón. La fecha es hoy y la cuenta, la última usada; la nota es opcional. El teclado también suma, resta, multiplica y divide, siempre en céntimos enteros. Un test cuenta los toques para que sigan siendo tres.
 
 ## Tutorial
 Tres pasos en una ventana sobre el inicio (`ui/tutorial.ts`), solo si la cuenta no tiene movimientos. Que ya se ha visto se guarda como preferencia de la cuenta y se sincroniza, así que no se repite en otro dispositivo. Es una operación como las demás, pero «Deshacer» no la tiene en cuenta.
@@ -41,8 +41,13 @@ Cada vez que se abre la pantalla de apuntar se graba un intento: qué controles 
 ## Resumen
 Los totales, el saldo y los porcentajes se calculan al momento a partir de los movimientos, en céntimos enteros. Un test con datos aleatorios comprueba que cuadran con la lista, se agrupen como se agrupen. «Saldo hoy» no cuenta lo apuntado con fecha futura.
 
-## Lista y categorías
-La búsqueda mira nota, categoría, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Una categoría con movimientos se archiva: deja de salir al apuntar y sus movimientos la conservan.
+## Tags
+Cada movimiento lleva los tags que se quieran (`movement.tags`, en orden: el primero da el icono y el color). Un movimiento con varios cuenta entero en cada uno al filtrar, en los presupuestos y en las estadísticas; los totales se calculan de los movimientos, así que no lo cuentan dos veces.
+
+Hasta la versión 2 del formato había una sola categoría. El paso está en `shared/src/upgrade.js` y lo usan los dos lados: el servidor en su migración `005` (con copia previa) y el dispositivo al abrir su base, también con lo que tenía por enviar. Convierte el histórico entero, así que lo antiguo se sigue leyendo y deshaciendo. Un test comprueba que convertir y aplicar da lo mismo que aplicar y convertir. El servidor no habla con un dispositivo de otra versión (error 426): le pide que se actualice, y mientras tanto lo suyo espera en su cola.
+
+## Lista y tags
+La búsqueda mira nota, tags, cuenta e importe en todas las fechas, sin distinguir tildes. Deslizar borra sin preguntar, porque todo se puede deshacer. Un tag con movimientos se archiva: deja de salir al apuntar y sus movimientos lo conservan.
 
 ## Instalación y uso sin red
 Al abrirla por https, el navegador guarda la aplicación entera y desde entonces se abre sin conexión. El service worker no toca la API: los datos los lleva la sincronización. Cuando hay versión nueva se avisa y solo cambia al aceptarlo, nunca a mitad de un apunte: si hay varias pestañas, las que tengan algo a medias esperan a terminarlo.
@@ -51,7 +56,7 @@ Al abrirla por https, el navegador guarda la aplicación entera y desde entonces
 Se lee y se deshace por grupos: una importación de mil movimientos es una sola línea. Junta lo del servidor con lo del dispositivo y dice desde dónde se hizo cada cambio. Si se deshace algo que otro cambió después, se enseñan los dos valores y se pregunta.
 
 ## Importar y exportar
-Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Un separador seguido de tres cifras es de millares: Monefy usa el mismo signo para las dos cosas. Antes de aplicar nada enseña cuántos movimientos, categorías y cuentas creará. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
+Busca las columnas por su nombre, así que admite el CSV de Monefy y el propio, con coma o punto decimal. Un separador seguido de tres cifras es de millares: Monefy usa el mismo signo para las dos cosas. Antes de aplicar nada enseña cuántos movimientos, tags y cuentas creará. En el CSV propio, varios tags van separados por una barra vertical. Cada fila tiene un identificador que sale de su contenido: repetir la importación no duplica. Todo entra como un solo cambio y se deshace de una vez.
 
 ## Cuentas y transferencias
 Una transferencia es un solo movimiento con origen y destino: no cuenta como gasto ni como ingreso y el saldo total no cambia. El saldo de cada cuenta se calcula a partir de su saldo inicial y sus movimientos.
@@ -64,7 +69,7 @@ Una regla (`rule`) dice qué se repite y cuándo. Tras cada intento de sincroniz
 - **Reloj adelantado.** Lo apuntado antes de tiempo se retira cuando el servidor corrige la hora.
 
 ## Presupuestos
-Un límite mensual por categoría (`budget`), con identificador fijo para que dos dispositivos no lo dupliquen. Lo gastado se calcula de los movimientos (`shared/src/budget.js`). Se avisa desde el 80 % del límite, al apuntar y en el inicio.
+Un límite mensual por tag (`budget`), con identificador fijo para que dos dispositivos no lo dupliquen. Lo gastado se calcula de los movimientos (`shared/src/budget.js`). Se avisa desde el 80 % del límite, al apuntar y en el inicio.
 
 ## Estadísticas
 Doce meses en barras y comparación con el mes anterior o con el mismo mes del año pasado (`shared/src/trends.js`). El mes en curso se compara hasta el mismo día del otro, y la media solo cuenta los meses terminados desde el primer gasto. Los mismos datos están en una tabla.

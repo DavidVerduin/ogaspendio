@@ -8,7 +8,7 @@ import { deviceOf, RULE_DEVICE, stampOf } from '../src/hlc.js';
 import { applyOp, createOp, deleteOp, editOp, isAlive, restamp, validateOp } from '../src/ops.js';
 import { datesUntil, everyText, isRepeat, nextDate, pendingRepeats, repeatFields, repeatId, repeatStamp } from '../src/repeat.js';
 
-const R = { id: 'regla-1', type: 'expense', amount: 50000, category: 'casa', account: 'caja', start: '2026-01-31', unit: 'mes', every: 1 };
+const R = { id: 'regla-1', type: 'expense', amount: 50000, tags: ['casa'], account: 'caja', start: '2026-01-31', unit: 'mes', every: 1 };
 const S = (/** @type {any} */ x) => ({ ...R, ...x });
 
 test('fechas conocidas: fin de mes, bisiesto, semanas y años', () => {
@@ -56,5 +56,5 @@ test('«desde» y «hasta» incluyen su día', () => {
   assert.equal(nextDate(S({ end: '2026-02-28' }), '2026-01-31'), '2026-02-28'); assert.equal(nextDate(S({ end: '2026-02-28' }), '2026-02-28'), null); assert.equal(nextDate(S({ from: '2026-03-31' }), '2026-01-31'), '2026-03-31');
 });
 test('solo se reconoce como recurrente la creación exacta de un movimiento', () => {
-  const one = make(R, '2026-12-26'); for (const x of [{ kind: 'edit' }, { kind: 'restore' }, { entity: 'rule' }, { entity: 'category' }]) assert.ok(!isRepeat(/** @type {any} */ ({ ...one, ...x })), JSON.stringify(x)); assert.equal(repeatFields(S({ category: undefined }), '2026-12-26').category, null); assert.equal(repeatFields(R, '2026-12-26').category, 'casa');
+  const one = make(R, '2026-12-26'); for (const x of [{ kind: 'edit' }, { kind: 'restore' }, { entity: 'rule' }, { entity: 'tag' }]) assert.ok(!isRepeat(/** @type {any} */ ({ ...one, ...x })), JSON.stringify(x)); assert.deepEqual(repeatFields(S({ tags: undefined }), '2026-12-26').tags, []); assert.deepEqual(repeatFields(R, '2026-12-26').tags, ['casa']);
 });

@@ -5,8 +5,8 @@ import { newUser, seed, shot, spend, synced, test } from './helpers';
 const NOW = new Date('2026-12-16T12:00:00+01:00');
 const cents = (s: string | null) => Number(s!.replace(/[^\d,−-]/g, '').replace('−', '-').replace(',', '')); const dd = (p: Page, name: string) => p.locator('dl div', { hasText: name }).locator('dd');
 const LIST = [
-  { amount: 125_000, date: '2026-12-01', type: 'income' }, { amount: 54_037, date: '2026-12-02', category: 'cat-casa', note: 'Alquiler' }, { amount: 8_249, date: '2026-12-15', category: 'cat-supermercado' }, { amount: 3_333, date: '2026-12-16', category: 'cat-restaurantes', note: 'Comida' }, { amount: 1_999, date: '2026-12-16' },
-  { amount: 4_500, date: '2026-12-14', category: 'cat-transporte' }, { amount: 2_750, date: '2026-12-09', category: 'cat-ropa' }, { amount: 1_210, date: '2026-12-08', category: 'cat-salud' }, { amount: 990, date: '2026-12-05', category: 'cat-regalos' }, { amount: 7_000, date: '2026-11-20', category: 'cat-coche' }, { amount: 100_000, date: '2025-12-20', type: 'income' }, { amount: 600, date: '2026-12-25' },
+  { amount: 125_000, date: '2026-12-01', type: 'income' }, { amount: 54_037, date: '2026-12-02', tags: ['cat-casa'], note: 'Alquiler' }, { amount: 8_249, date: '2026-12-15', tags: ['cat-supermercado'] }, { amount: 3_333, date: '2026-12-16', tags: ['cat-restaurantes'], note: 'Comida' }, { amount: 1_999, date: '2026-12-16' },
+  { amount: 4_500, date: '2026-12-14', tags: ['cat-transporte'] }, { amount: 2_750, date: '2026-12-09', tags: ['cat-ropa'] }, { amount: 1_210, date: '2026-12-08', tags: ['cat-salud'] }, { amount: 990, date: '2026-12-05', tags: ['cat-regalos'] }, { amount: 7_000, date: '2026-11-20', tags: ['cat-coche'] }, { amount: 100_000, date: '2025-12-20', type: 'income' }, { amount: 600, date: '2026-12-25' },
 ];
 
 test('totales por periodo, que cuadran al céntimo con la lista', async ({ browser }, info) => {
@@ -19,9 +19,9 @@ test('totales por periodo, que cuadran al céntimo con la lista', async ({ brows
   await check('Mes', 'Diciembre', '776,68 €'); await page.getByRole('button', { name: 'Periodo siguiente' }).click(); await expect(page.locator('period-bar h2')).toHaveText('Enero de 2027'); await expect(page.getByText('Nada apuntado en este periodo')).toBeVisible(); await shot(page, info, '07-vacio'); expect(errors).toEqual([]);
 });
 
-test('señalar una porción enseña su categoría, y lo pequeño se junta', async ({ browser }, info) => {
+test('señalar una porción enseña su tag, y lo pequeño se junta', async ({ browser }, info) => {
   const { page, api } = await newUser(browser, info); await page.clock.setFixedTime(NOW); await seed(api, LIST); await page.goto('/'); await expect(page.locator('.arc')).toHaveCount(7); await page.locator('.arc').first().dispatchEvent('click'); await expect(page.locator('ui-donut')).toContainText('Casa'); await expect(page.locator('ui-donut')).toContainText('540,37 €');
-  await page.locator('.arc').last().dispatchEvent('click'); await expect(page.locator('ui-donut')).toContainText('Otras 2');
+  await page.locator('.arc').last().dispatchEvent('click'); await expect(page.locator('ui-donut')).toContainText('Otros 2');
 });
 
 test('deslizar cambia de mes; en vertical, no', async ({ browser }, info) => {

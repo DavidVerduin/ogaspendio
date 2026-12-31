@@ -5,7 +5,7 @@ import { applyOp, conflictsOf, createOp, deleteOp, editOp, invert, isAlive, rest
 
 let n = 0;
 const at = (ms, d = 'aaaaaa') => ({ id: `op-${++n}`, group: `g-${n}`, stamp: stampOf(ms, 0, d) });
-const A = 'aaaaaa', B = 'bbbbbb', base = { type: 'expense', amount: 1200, date: '2026-12-26', account: 'caja', category: 'comida' };
+const A = 'aaaaaa', B = 'bbbbbb', base = { type: 'expense', amount: 1200, date: '2026-12-26', account: 'caja', tags: ['comida'] };
 const fresh = () => applyOp(null, createOp('movement', 'm-01', base, at(1)));
 
 test('crear, editar, borrar y restaurar', () => {
@@ -77,9 +77,9 @@ test('rehacer marcas conserva orden y referencias', () => {
 
 test('validación de lo que llega de fuera', () => {
   const r = fresh(), c = createOp('movement', 'm-01', base, at(1)), e = editOp(r, { amount: 5, note: 'x' }, at(2)), d = deleteOp(r, at(3)), u = restoreOp(r, at(4));
-  for (const ok of [c, e, d, u, { ...e, undoes: 'op-1' }, editOp({ ...r, fields: { ...r.fields, note: 'x' } }, { note: null, category: null }, at(3))]) assert.equal(validateOp(ok), null, JSON.stringify(ok));
+  for (const ok of [c, e, d, u, { ...e, undoes: 'op-1' }, editOp({ ...r, fields: { ...r.fields, note: 'x' } }, { note: null, tags: [] }, at(3))]) assert.equal(validateOp(ok), null, JSON.stringify(ok));
   const bad = [
-    [null, /no válida/], [[], /no válida/], ['x', /no válida/], [{ ...c, v: 2 }, /Versión/], [{ ...c, id: 'a b c d' }, /^id/], [{ ...c, id: 5 }, /^id/], [{ ...c, group: '' }, /^group/], [{ ...c, entityId: 'x'.repeat(65) }, /^entityId/],
+    [null, /no válida/], [[], /no válida/], ['x', /no válida/], [{ ...c, v: 1 }, /Versión/], [{ ...c, v: 3 }, /Versión/], [{ ...c, after: { ...base, tags: 'comida' } }, /tags/], [{ ...c, after: { ...base, tags: ['comida', 'comida'] } }, /tags/], [{ ...c, id: 'a b c d' }, /^id/], [{ ...c, id: 5 }, /^id/], [{ ...c, group: '' }, /^group/], [{ ...c, entityId: 'x'.repeat(65) }, /^entityId/],
     [{ ...c, undoes: undefined }, /undoes/], [{ ...c, undoes: '!' }, /undoes/], [{ ...c, stamp: 'ayer' }, /Marca/], [{ ...c, entity: 'usuario' }, /desconocido/], [{ ...c, entity: 'toString' }, /desconocido/], [{ ...c, after: null }, /Faltan los valores/], [{ ...c, before: [] }, /Faltan los valores/],
     [{ ...c, base: { otro: c.stamp } }, /base/], [{ ...c, base: { amount: 'x' } }, /base/], [{ ...c, base: null }, /base/], [{ ...d, seen: { a: 1 } }, /seen/], [{ ...d, seen: Object.fromEntries(Array.from({ length: 201 }, (_, i) => [i, c.stamp])) }, /seen/], [{ ...d, seen: undefined }, /Falta seen/],
     [{ ...c, after: { ...base, admin: true } }, /admin/], [{ ...c, after: { ...base, amount: 12.5 } }, /amount/], [{ ...c, after: { ...base, note: null } }, /note/], [{ ...c, after: { type: 'expense' } }, /obligatorios/],
