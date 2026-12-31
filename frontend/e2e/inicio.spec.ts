@@ -47,6 +47,6 @@ test('deslizar cambia de mes; en vertical, no', async ({ browser }, info) => {
 });
 
 test('muchos movimientos: la lista crece a petición y el total no cambia', async ({ browser }, info) => {
-  const { page, api } = await newUser(browser, info); const d = today(); await seed(api, Array.from({ length: 150 }, (_, i) => ({ amount: 101, date: i < 100 ? d : addDays(d, -1) }))); await page.goto('/'); await page.getByRole('radio', { name: 'Año' }).click(); const n = page.locator('move-row'); await expect(n).toHaveCount(60); await expect(page.locator('move-list h3').first()).toContainText('−101,00');
+  const { page, api } = await newUser(browser, info); const d = today(NOW); await page.clock.setFixedTime(NOW); await seed(api, Array.from({ length: 150 }, (_, i) => ({ amount: 101, date: i < 100 ? d : addDays(d, -1) }))); await page.goto('/'); await page.getByRole('radio', { name: 'Año' }).click(); const n = page.locator('move-row'); await expect(n).toHaveCount(60); await expect(page.locator('move-list h3').first()).toContainText('−101,00');
   await page.getByRole('button', { name: 'Ver más' }).click(); await expect(n).toHaveCount(120); await spend(page, '1', 'Ocio'); await expect(page.locator('period-bar h2')).toHaveText(d.slice(0, 4));
 });

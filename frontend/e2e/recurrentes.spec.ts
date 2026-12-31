@@ -34,10 +34,13 @@ test('lo que ya toca se apunta solo al abrir; lo de la pausa no', async ({ brows
 });
 
 test('dos dispositivos sin red apuntan lo mismo y al volver hay uno', async ({ browser }, info) => {
-  const a = await newUser(browser, info), b = await device(browser, info, a.username); await a.page.goto('/recurrentes'); await settled(a.page); await create(a.page, { amount: '30', tag: 'Facturas', note: 'Internet' }); await pickDate(a.page, 'Primera vez', day(1)); await save(a.page); await expect(row(a.page, 'Internet')).toContainText('mañana'); await settled(a.page);
+  const a = await newUser(browser, info), b = await device(browser, info, a.username);
+  // Empiezan ayer y llegan a hoy: el servidor no admite un reloj adelantado.
+  for (const d of [a, b]) await d.page.clock.setFixedTime(new Date(Date.now() - 864e5));
+  await a.page.goto('/recurrentes'); await settled(a.page); await create(a.page, { amount: '30', tag: 'Facturas', note: 'Internet' }); await pickDate(a.page, 'Primera vez', day(0)); await save(a.page); await expect(row(a.page, 'Internet')).toContainText('mañana'); await settled(a.page);
   await b.page.goto('/'); await settled(b.page);
-  for (const d of [a, b]) { await d.page.getByRole('link', { name: 'Movimientos', exact: true }).click(); await d.page.getByRole('radio', { name: 'Año' }).click(); await d.ctx.setOffline(true); await d.page.clock.setFixedTime(new Date(Date.now() + 864e5)); await d.page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('focus')); }); await expect(d.page.locator('move-row', { hasText: 'Internet' })).toHaveCount(1, { timeout: 15_000 }); }
-  for (const d of [a, b]) { await d.page.clock.setFixedTime(new Date()); await online(d); await settled(d.page); } await online(a); await settled(a.page); for (const d of [a, b]) await expect(d.page.locator('move-row', { hasText: 'Internet' })).toHaveCount(1);
+  for (const d of [a, b]) { await d.page.getByRole('link', { name: 'Movimientos', exact: true }).click(); await d.page.getByRole('radio', { name: 'Año' }).click(); await d.ctx.setOffline(true); await d.page.clock.setFixedTime(new Date()); await d.page.evaluate(() => { document.dispatchEvent(new Event('visibilitychange')); dispatchEvent(new Event('focus')); }); await expect(d.page.locator('move-row', { hasText: 'Internet' })).toHaveCount(1, { timeout: 15_000 }); }
+  for (const d of [a, b]) { await online(d); await settled(d.page); } await online(a); await settled(a.page); for (const d of [a, b]) await expect(d.page.locator('move-row', { hasText: 'Internet' })).toHaveCount(1);
   await b.page.getByRole('link', { name: 'Inicio', exact: true }).click(); await spend(b.page, '5', 'Ocio');
 });
 
