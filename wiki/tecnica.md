@@ -81,6 +81,7 @@ El identificador del gasto sale del usuario y del movimiento (`shared/src/ogacou
 
 - El identificador del movimiento sale del gasto, así que repetirla, o hacerla desde dos dispositivos, no duplica.
 - Lo que salió de aquí se reconoce y no llega dos veces. Si el enlace se perdió porque se cortó la red o se deshizo desde el histórico, se recupera.
+- Lo que allí se pagó en otra moneda llega en euros, con el cambio que se guardó con el gasto.
 - De lo ya traído solo se sigue el importe. La nota, la fecha y los tags son de aquí.
 - Si un gasto se borra allí, el que se trajo se borra aquí. Si era uno repartido desde aquí, vuelve a contar entero.
 - Lo que se borra aquí no vuelve solo. «Volver a traerlos» lo recupera.

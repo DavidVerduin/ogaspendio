@@ -112,5 +112,8 @@ export function createOgacount({ db, config, timeoutMs = 15_000 }) {
   });
   return r;
 }
-/** Lo que suma un gasto de Ogacount, con propina, impuestos y descuentos. */
-export const totalOf = (e) => e.items.reduce((a, x) => a + x.amount, 0) + e.extras.reduce((a, x) => a + (x.kind === 'discount' ? -x.amount : x.amount), 0);
+/** Lo que suma un gasto de Ogacount en euros, con propina, impuestos y descuentos. Si se pagó en otra moneda, sus importes van en ella y `from` de esa son `to` céntimos. */
+export function totalOf(e) {
+  const sum = e.items.reduce((a, x) => a + x.amount, 0) + e.extras.reduce((a, x) => a + (x.kind === 'discount' ? -x.amount : x.amount), 0); if (!e.exchange) return sum;
+  const from = BigInt(e.exchange.from); return Number((BigInt(sum) * BigInt(e.exchange.to) * 2n + from) / (from * 2n));
+}

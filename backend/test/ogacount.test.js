@@ -52,6 +52,12 @@ test('lista los gastos del grupo con mi parte, sin los pagos entre personas', as
   await make('cena'); await make('devolucion', { kind: 'income' }); await make('pago', { kind: 'transfer', items: only('ana') }); await make('ajeno', { items: only('eva') }); await make('borrado'); await command({ type: 'expense.delete', expense: 'borrado' }); await make('taxi', { extras: [{ id: 'x1', kind: 'tip', amount: 400, shares: null }, { id: 'x2', kind: 'discount', amount: 800, shares: null }] });
   const r = await c.get(`${base}/expenses`); assert.equal(r.status, 200, r.raw); const by = Object.fromEntries(r.body.expenses.map(({ id, ...x }) => [id, x])), want = { title: '', kind: 'expense', date: '2026-12-29', deleted: false, total: 4000, share: 1000 }; assert.deepEqual(Object.keys(by).sort(), ['ajeno', 'borrado', 'cena', 'devolucion', 'taxi']);
   assert.deepEqual(by.cena, { ...want, title: 'cena' }); assert.deepEqual(by.devolucion, { ...want, title: 'devolucion', kind: 'income' }); assert.deepEqual(by.ajeno, { ...want, title: 'ajeno', share: 0 }); assert.deepEqual(by.borrado, { ...want, title: 'borrado', deleted: true, share: 0 }); assert.deepEqual([by.taxi.total, by.taxi.share], [3600, 900]);
+  await make('ramen', { exchange: { currency: 'JPY', from: 17_211, to: 10_000 } }); const ramen = (await c.get(`${base}/expenses`)).body.expenses.find((e) => e.id === 'ramen'); assert.equal(ramen.total, 2324, '4000 yenes, en euros'); assert.equal(ramen.share, 581);
+});
+
+test('el total en otra moneda se redondea como en Ogacount, sin perder precisión', () => {
+  const total = (amount, exchange, extras = []) => totalOf({ items: [{ amount }], extras, exchange }); assert.equal(total(4000, undefined), 4000); assert.equal(total(4000, null), 4000); assert.equal(total(1, { from: 2, to: 1 }), 1); assert.equal(total(1, { from: 3, to: 1 }), 0);
+  assert.equal(total(5000, { from: 17_211, to: 10_000 }, [{ kind: 'tip', amount: 500 }, { kind: 'discount', amount: 100 }]), 3138); assert.equal(total(999_999_999, { from: 900_000_000_000_001, to: 900_000_000_000_001 }), 999_999_999);
 });
 
 test('un grupo en otra moneda no se ofrece', async (t) => { const { c, connect, base } = await setup(t, { currency: 'USD' }); await connect(); assert.equal((await c.get('/api/ogacount/groups')).body.groups[0].ready, false); assert.equal((await c.get(base)).status, 422); });
