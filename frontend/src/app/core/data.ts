@@ -54,13 +54,15 @@ export class Data {
   readonly canRedo = computed(() => { this.tick(); return this.engine?.canRedo ?? false; });
   readonly state = computed<SyncState>(() => { const { busy, error } = this.net(); return error ? (error.status === 0 ? 'offline' : error.status === 401 ? 'login' : error.status === 426 ? 'old' : 'error') : busy ? 'busy' : 'ok'; });
 
+  /** Cuántas veces se ha puesto al día con el servidor desde que se abrió. */
+  readonly fresh = signal(0);
   /** Abre los datos del usuario actual. Cada usuario tiene su propia base en el dispositivo. */
   open() {
     return (this.opening ??= (async () => {
       const name = `ogaspendio-${this.session.user()!.id}`, channel = 'BroadcastChannel' in window ? new BroadcastChannel(name) : null;
       const engine = (this.engine = await openEngine({ name, channel }));
       const sync = createSync({ engine, label: deviceName(), send, lock: (fn) => (navigator.locks ? (navigator.locks.request(`${name}-sync`, fn) as Promise<void>) : fn()) });
-      this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => { this.net.set(s); if (!s.busy) this.repeat(); } });
+      this.scheduler = createScheduler({ sync: () => sync.sync(), onState: (s) => { this.net.set(s); if (!s.busy) { this.repeat(); if (!s.error) this.fresh.update((n) => n + 1); } } });
       engine.subscribe(() => { this.tick.update((n) => n + 1); this.paint(); });
       this.tick.update((n) => n + 1); this.paint();
       addEventListener('online', this.poke); addEventListener('offline', this.poke); addEventListener('focus', this.poke); addEventListener('pageshow', this.poke);

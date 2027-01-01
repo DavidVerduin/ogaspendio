@@ -36,6 +36,7 @@ Punto de entrada para continuar si la sesión se corta. Se actualiza en cada PR.
 | T31 | Tutorial sobre la propia aplicación (#59) | Fusionada |
 | T32 | Aplicación para Android (#60) | Fusionada |
 | T33 | Abrir con Ogaspendio el fichero del banco (#61) | Fusionada |
+| T34 | Traer sola mi parte desde Ogacount (#74) | Fusionada |
 
 ## Qué falta
 **T18 necesita al menos dos semanas de uso real**, y se empieza a medir cuando T16 llega al servidor. Al retomarla:
