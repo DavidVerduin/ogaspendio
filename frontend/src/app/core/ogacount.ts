@@ -12,6 +12,8 @@ import { Undo } from './undo';
 export interface OgaGroup { id: string; name: string; archived: boolean; ready: boolean; }
 export interface OgaMembers { me: string; name: string; archived: boolean; members: { id: string; name: string; weight: number }[]; }
 interface Done { movement: string; expense: string; total: number; share: number; }
+/** Cada cuánto se trae solo, como mucho. */
+const AGAIN_AFTER = 5 * 60_000;
 /** Los envíos van por partes: uno muy largo podría cortarse a medias. */
 const CHUNK = 50;
 const parts = <T>(l: T[]) => Array.from({ length: Math.ceil(l.length / CHUNK) }, (_, i) => l.slice(i * CHUNK, (i + 1) * CHUNK));
@@ -56,16 +58,31 @@ export class Ogacount {
   /** Deja lo de aquí como está en Ogacount y, si llega algo nuevo, lleva a ponerle tags. `again`: también lo que se borró aquí. */
   async sync(again = false) {
     if (this.syncing()) return; if (!this.since()) { await this.router.navigateByUrl('/ogacount'); return; } this.syncing.set(true);
-    const r = await this.toast.try(async () => {
+    const r = await this.toast.try(() => this.bring(again)); this.syncing.set(false); if (!r) { if (this.name() === null) await this.router.navigateByUrl('/ogacount'); return; }
+    this.hidden.set(r.hidden); const text = this.told(r);
+    if (r.lost.length) this.toast.show(`No se ha podido leer: ${r.lost.join(', ')}`, true);
+    if (text) this.undo.done(`Ogacount: ${text}`); else if (!r.lost.length) this.toast.show('Ya estaba todo al día con Ogacount'); if (r.added) await this.router.navigateByUrl('/etiquetar');
+  }
+  /**
+   * Lo mismo sin pulsar nada, al abrir la aplicación o volver a ella. No cambia de pantalla ni cuenta los fallos: lo que no llegue hoy llega la próxima vez.
+   * Quien llama tiene que haberse puesto antes al día con este servidor: si no, lo puesto en otro dispositivo se podría pisar.
+   */
+  async auto() {
+    if (this.syncing() || !this.since() || Date.now() - this.last() < AGAIN_AFTER) return; this.syncing.set(true);
+    try {
+      if (this.name() === undefined) await this.load(); if (!this.name()) return;
+      const text = this.told(await this.bring(false)); if (text) this.undo.done(`Ogacount: ${text}`);
+    } catch { /* se intentará otra vez */ } finally { this.syncing.set(false); }
+  }
+  private readonly key = () => `ogaspendio.ogacount.${this.session.user()!.id}`;
+  private last() { return Number(localStorage.getItem(this.key())) || 0; }
+  private told(r: { added: number; updated: number; removed: number }) { const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : []); return [...n(r.added, 'gasto nuevo', 'gastos nuevos'), ...n(r.updated, 'actualizado', 'actualizados'), ...n(r.removed, 'borrado', 'borrados')].join(', '); }
+  private async bring(again: boolean) {
       const groups: { group: string; expenses: Remote[] }[] = [], lost: string[] = [];
       for (const g of (await this.groups()).filter((x) => x.ready && !this.off().has(x.id))) try { groups.push({ group: g.id, expenses: (await this.call(() => get<{ expenses: Remote[] }>(`/ogacount/groups/${g.id}/expenses`))).expenses }); }
         catch (e) { if (e instanceof ApiError && [403, 404, 422].includes(e.status)) lost.push(g.name); else throw e; } // de un grupo del que se ha salido no hay nada que traer; los demás, sí
       const p = planSync(groups, { user: this.session.user()!.id, movements: this.data.movements(), known: (id) => Boolean(this.data.peek(id)), account: this.data.account(), since: this.since()!, at: Date.now(), again });
-      if (p.changes.length) await this.data.run(p.changes); return { ...p, lost };
-    }); this.syncing.set(false); if (!r) { if (this.name() === null) await this.router.navigateByUrl('/ogacount'); return; }
-    this.hidden.set(r.hidden); const n = (k: number, one: string, many: string) => (k ? [`${k} ${k === 1 ? one : many}`] : []), text = [...n(r.added, 'gasto nuevo', 'gastos nuevos'), ...n(r.updated, 'actualizado', 'actualizados'), ...n(r.removed, 'borrado', 'borrados')].join(', ');
-    if (r.lost.length) this.toast.show(`No se ha podido leer: ${r.lost.join(', ')}`, true);
-    if (text) this.undo.done(`Ogacount: ${text}`); else if (!r.lost.length) this.toast.show('Ya estaba todo al día con Ogacount'); if (r.added) await this.router.navigateByUrl('/etiquetar');
+      if (p.changes.length) await this.data.run(p.changes); localStorage.setItem(this.key(), String(Date.now())); return { ...p, lost };
   }
   setSync(x: { ogaSince?: string; ogaOff?: string[] }) { return this.data.setPrefs(x); }
   /** Al elegir por primera vez se propone el mes en curso: traer años enteros repetiría lo que ya se apuntó a mano. */

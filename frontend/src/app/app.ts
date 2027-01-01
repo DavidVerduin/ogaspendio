@@ -1,7 +1,9 @@
-import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, ElementRef, inject, Injector, untracked, viewChild } from '@angular/core';
 import { Router, RouterOutlet } from '@angular/router';
+import { Data } from './core/data';
 import { Incoming } from './core/incoming';
 import { Look } from './core/look';
+import { Ogacount } from './core/ogacount';
 import { Pwa } from './core/pwa';
 import { Toast } from './core/toast';
 import { Trail } from './core/trail';
@@ -22,6 +24,8 @@ export class App {
     void inject(Pwa).start(); inject(Incoming).start();
     // El botón «atrás» de Android pregunta aquí: cierra lo último que se abrió, vuelve a la pantalla anterior o deja la aplicación en segundo plano.
     Object.assign(window, { ogaBack: () => { if (this.tour.id()) { this.tour.close(); return 'hecho'; } const d = [...document.querySelectorAll<HTMLDialogElement>('dialog[open]')].at(-1); if (d) { if (d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close(); return 'hecho'; } return /^\/(entrar)?([?#]|$)/.test(this.router.url) ? 'fuera' : 'atras'; } });
+    // Tras ponerse al día con el servidor, se trae lo nuevo de Ogacount. Su servicio se crea entonces: antes de entrar no hay de quién.
+    const data = inject(Data), injector = inject(Injector); effect(() => { if (data.fresh() && data.ready()) untracked(() => void injector.get(Ogacount).auto()); });
     // Popover: se vuelve a abrir con cada aviso para quedar por encima de los diálogos modales.
     effect(() => { const n = this.toast.items().length, el = this.box().nativeElement; if (el.matches(':popover-open')) el.hidePopover(); if (n) el.showPopover(); });
   }
